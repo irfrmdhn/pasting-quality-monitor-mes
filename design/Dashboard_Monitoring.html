@@ -1,0 +1,785 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Monitoring — Pasting Quality Monitor</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="3090e65e7c854910===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#17283B',
+        'on-primary': '#FFFFFF',
+        'sidebar': '#142536',
+        'on-sidebar': '#FFFFFF',
+        'sidebar-hover': '#213245',
+        'sidebar-muted': '#9BADC5',
+        'accent': '#2764A5',
+        'on-accent': '#FFFFFF',
+        'accent-tint': '#EBF1FF',
+        'on-accent-tint': '#17283B',
+        'background': '#F3F5F7',
+        'on-background': '#182536',
+        'surface': '#FFFFFF',
+        'on-surface': '#182536',
+        'surface-subtle': '#F8FAFC',
+        'on-surface-subtle': '#182536',
+        'border': '#DCE2E8',
+        'text-primary': '#182536',
+        'text-secondary': '#687687',
+        'success': '#168653',
+        'on-success': '#FFFFFF',
+        'success-tint': '#EAF6F0',
+        'on-success-tint': '#0E5A37',
+        'danger': '#D94343',
+        'danger-tint': '#FDECEC',
+        'on-danger-tint': '#9E2323',
+        'warning': '#D99524',
+        'on-warning': '#182536',
+        'warning-tint': '#FEF6E6',
+        'on-warning-tint': '#7C510A',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        'sidebar-w': '245px',
+        'topbar-h': '56px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans"', 'sans-serif'],
+        'title': ['"IBM Plex Sans"', 'sans-serif'],
+        'body': ['"IBM Plex Sans"', 'sans-serif'],
+        'label': ['"IBM Plex Sans"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-text-primary font-body antialiased">
+  <div class="min-h-screen flex">
+    <!-- Persistent Left Sidebar (245px) -->
+    <aside class="w-sidebar-w shrink-0 bg-sidebar text-on-sidebar min-h-screen flex flex-col justify-between border-r border-primary">
+      <div class="flex flex-col">
+        <div class="h-topbar-h px-md flex items-center gap-sm border-b border-sidebar-hover">
+          <div class="w-7 h-7 rounded-sm bg-accent flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-on-accent text-[18px]">precision_manufacturing</span>
+          </div>
+          <div class="flex flex-col leading-tight">
+            <span data-design-text-token="label-md" class="font-label text-label-md tracking-wide text-on-sidebar">PASTING QUALITY</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-sidebar-muted">MONITOR MES v2.4</span>
+          </div>
+        </div>
+
+        <nav class="p-sm flex flex-col gap-xs" aria-label="Navigasi Utama">
+          <a href="../dashboard/DashboardMonitoring.html" class="flex items-center gap-sm px-sm py-sm rounded-sm bg-accent text-on-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]">dashboard</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard</span>
+          </a>
+
+          <a href="../setup-produksi/SetupProduksi.html" class="flex items-center gap-sm px-sm py-sm rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]">tune</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Setup Produksi</span>
+          </a>
+
+          <div class="pt-sm">
+            <div class="px-sm py-xs flex items-center justify-between text-sidebar-muted">
+              <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Monitoring QC</span>
+              <span class="material-symbols-outlined text-[16px]">expand_more</span>
+            </div>
+            <div class="flex flex-col gap-xs pl-sm mt-xs border-l border-sidebar-hover ml-sm">
+              <a href="../qc-berat-produk/MonitoringBeratProduk.html" class="flex items-center justify-between px-sm py-xs rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Berat Produk</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-sidebar-muted">10m</span>
+              </a>
+              <button type="button" onclick="showModuleNotice(&#39;Tebal Produk&#39;)" class="w-full text-left flex items-center justify-between px-sm py-xs rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Tebal Produk</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-sidebar-muted">1j</span>
+              </button>
+              <button type="button" onclick="showModuleNotice(&#39;Kerataan Tumpukan&#39;)" class="w-full text-left flex items-center justify-between px-sm py-xs rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Kerataan Tumpukan</span>
+              </button>
+              <button type="button" onclick="showModuleNotice(&#39;Selisih Berat Plate&#39;)" class="w-full text-left flex items-center justify-between px-sm py-xs rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Selisih Berat Plate</span>
+              </button>
+              <button type="button" onclick="showModuleNotice(&#39;Moisture Loss&#39;)" class="w-full text-left flex items-center justify-between px-sm py-xs rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Moisture Loss</span>
+              </button>
+              <button type="button" onclick="showModuleNotice(&#39;Moisture Pasta&#39;)" class="w-full text-left flex items-center justify-between px-sm py-xs rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Moisture Pasta</span>
+              </button>
+              <button type="button" onclick="showModuleNotice(&#39;Parameter FDO&#39;)" class="w-full text-left flex items-center justify-between px-sm py-xs rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Parameter FDO</span>
+              </button>
+              <button type="button" onclick="showModuleNotice(&#39;Penetrasi&#39;)" class="w-full text-left flex items-center justify-between px-sm py-xs rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Penetrasi</span>
+              </button>
+            </div>
+          </div>
+
+          <a href="../ng-tindakan/NgDanTindakan.html" class="flex items-center justify-between px-sm py-sm rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change mt-xs">
+            <div class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px]">report_problem</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">NG &amp; Tindakan</span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md px-xs py-xs rounded-sm bg-danger-tint text-on-danger-tint tabular-nums">3</span>
+          </a>
+
+          <button type="button" onclick="showModuleNotice(&#39;Laporan Kualitas&#39;)" class="w-full text-left flex items-center gap-sm px-sm py-sm rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]">assessment</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Laporan</span>
+          </button>
+
+          <div class="pt-sm">
+            <div class="px-sm py-xs flex items-center justify-between text-sidebar-muted">
+              <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Master Data</span>
+              <span class="material-symbols-outlined text-[16px]">expand_more</span>
+            </div>
+            <div class="flex flex-col gap-xs pl-sm mt-xs border-l border-sidebar-hover ml-sm">
+              <button type="button" onclick="showModuleNotice(&#39;Master Positive&#39;)" class="w-full text-left px-sm py-xs rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Master Positive</span>
+              </button>
+              <button type="button" onclick="showModuleNotice(&#39;Master Negative&#39;)" class="w-full text-left px-sm py-xs rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Master Negative</span>
+              </button>
+              <button type="button" onclick="showModuleNotice(&#39;Master Parameter FDO&#39;)" class="w-full text-left px-sm py-xs rounded-sm text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Master Parameter FDO</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+      </div>
+
+      <div class="p-md border-t border-sidebar-hover flex flex-col gap-sm bg-sidebar">
+        <div class="flex items-center gap-sm">
+          <div class="w-8 h-8 rounded-sm bg-sidebar-hover flex items-center justify-center text-on-sidebar shrink-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md">BS</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-sidebar truncate">Budi Santoso</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-sidebar-muted truncate">QC Inspector</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-xs border-t border-sidebar-hover">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-sidebar-muted">Shift 1 (07:30–16:00)</span>
+          <div class="flex items-center gap-xs">
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Status koneksi online" class="inline-block w-2 h-2 rounded-full bg-success"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-sidebar-muted">Online</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-topbar-h bg-surface border-b border-border px-lg flex items-center justify-between sticky top-0 z-20">
+        <div class="flex items-center gap-md">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-xs text-text-secondary">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm">Pasting Quality Monitor</span>
+            <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-text-primary">Dashboard Monitoring</span>
+          </nav>
+          <span data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded-sm bg-warning-tint text-on-warning-tint whitespace-nowrap">DEMO DATA</span>
+        </div>
+
+        <div class="flex items-center gap-md">
+          <div class="flex items-center gap-xs text-text-secondary border-r border-border pr-md">
+            <span class="material-symbols-outlined text-[18px]">calendar_today</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">28 Nov 2026</span>
+          </div>
+          <a href="../ng-tindakan/NgDanTindakan.html" aria-label="Notifikasi NG" class="relative inline-flex items-center justify-center w-9 h-9 rounded border border-border bg-surface text-text-secondary hover:bg-surface-subtle hover:text-text-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">notifications</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md absolute -top-1 -right-1 px-1.5 rounded-sm bg-danger-tint text-on-danger-tint border border-border tabular-nums">3</span>
+          </a>
+          <div class="flex items-center gap-sm pl-xs">
+            <div class="text-right">
+              <div data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary leading-tight">Budi Santoso</div>
+              <div data-design-text-token="label-md" class="font-label text-label-md text-text-secondary leading-tight">QC Inspector</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="p-lg pb-24 flex flex-col gap-lg">
+        <!-- Filter Produksi Bar -->
+        <section aria-label="Filter Produksi" class="bg-surface border border-border rounded p-md">
+          <div class="grid grid-cols-2 md:grid-cols-6 gap-md items-end">
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Tanggal</span>
+              <input id="filterTanggal" type="date" value="2026-11-28" class="rounded border border-border bg-surface px-sm py-xs font-mono text-mono-sm text-text-primary focus:border-accent focus:ring-1 focus:ring-accent">
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Shift</span>
+              <select id="filterShift" onchange="applyDashboardFilters()" class="rounded border border-border bg-surface px-sm py-xs font-body text-body-sm text-text-primary focus:border-accent focus:ring-1 focus:ring-accent">
+                <option value="Shift 1">Shift 1 (07:30–16:00)</option>
+                <option value="Shift 2">Shift 2 (16:00–00:00)</option>
+                <option value="Shift 3">Shift 3 (00:00–07:30)</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Line Pasting</span>
+              <select id="filterLine" onchange="applyDashboardFilters()" class="rounded border border-border bg-surface px-sm py-xs font-body text-body-sm text-text-primary focus:border-accent focus:ring-1 focus:ring-accent">
+                <option value="Line 1">Line 1</option>
+                <option value="Line 2">Line 2</option>
+                <option value="Line 3">Line 3</option>
+                <option value="Line 4">Line 4</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Type Pasta</span>
+              <select id="filterPasta" onchange="updatePlateOptions(); applyDashboardFilters();" class="rounded border border-border bg-surface px-sm py-xs font-body text-body-sm text-text-primary focus:border-accent focus:ring-1 focus:ring-accent">
+                <option value="Positive">Positive</option>
+                <option value="Negative">Negative</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Type Plate</span>
+              <select id="filterPlate" onchange="applyDashboardFilters()" class="rounded border border-border bg-surface px-sm py-xs font-body text-body-sm text-text-primary focus:border-accent focus:ring-1 focus:ring-accent">
+                <option value="F1.4">F1.4</option>
+                <option value="LMX1.2">LMX1.2</option>
+                <option value="LX1.3">LX1.3</option>
+              </select>
+            </label>
+            <div class="flex gap-sm">
+              <button type="button" onclick="applyDashboardFilters()" class="w-full inline-flex items-center justify-center gap-xs px-md py-xs rounded bg-primary text-on-primary hover:bg-accent transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]">filter_list</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Terapkan</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Production Summary (4 KPI Indicators) -->
+        <section aria-label="Ringkasan Produksi" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded p-md flex flex-col gap-xs">
+            <header class="flex items-center justify-between gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary uppercase tracking-wider truncate">Pemeriksaan</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary whitespace-nowrap">DEMO DATA</span>
+            </header>
+            <div class="flex items-baseline justify-between">
+              <span id="kpiTotal" data-design-text-token="display-md" class="font-display text-display-md text-text-primary tabular-nums">148</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">8 Parameter</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded p-md flex flex-col gap-xs">
+            <header class="flex items-center justify-between gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary uppercase tracking-wider">Total OK</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded-sm bg-success-tint text-on-success-tint whitespace-nowrap">Sesuai Spec</span>
+            </header>
+            <div class="flex items-baseline justify-between">
+              <span id="kpiOk" data-design-text-token="display-md" class="font-display text-display-md text-success tabular-nums">145</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">In-Tolerance</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded p-md flex flex-col gap-xs">
+            <header class="flex items-center justify-between gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary uppercase tracking-wider">Total NG</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded-sm bg-danger-tint text-on-danger-tint whitespace-nowrap">Tindakan</span>
+            </header>
+            <div class="flex items-baseline justify-between">
+              <span id="kpiNg" data-design-text-token="display-md" class="font-display text-display-md text-on-danger-tint tabular-nums">3</span>
+              <a href="../ng-tindakan/NgDanTindakan.html" data-design-text-token="label-md" class="font-label text-label-md text-accent hover:underline whitespace-nowrap">Lihat NG →</a>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded p-md flex flex-col gap-xs">
+            <header class="flex items-center justify-between gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary uppercase tracking-wider whitespace-nowrap">Compliance</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary whitespace-nowrap">≥ 98%</span>
+            </header>
+            <div class="flex items-baseline justify-between">
+              <span id="kpiCompliance" data-design-text-token="display-md" class="font-display text-display-md text-text-primary tabular-nums">97.97%</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md px-xs py-xs rounded-sm bg-warning-tint text-on-warning-tint whitespace-nowrap">Monitoring</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Main 12-Column Grid -->
+        <div class="grid grid-cols-12 gap-lg items-start">
+          <div class="col-span-12 lg:col-span-8 flex flex-col gap-lg">
+            <!-- A. Grafik Berat Produk -->
+            <section class="bg-surface border border-border rounded p-md flex flex-col gap-md">
+              <header class="flex flex-wrap items-center justify-between gap-sm border-b border-border pb-sm">
+                <div>
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">A. Grafik Berat Produk (SPC Control Chart)</h2>
+                  <p id="chartSpecSubtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">
+                    Type Pasta: Positive • Type Plate: F1.4 • Target: 130 g • LSL: 124 g • USL: 143 g
+                  </p>
+                </div>
+                <div class="flex items-center gap-md">
+                  <span class="inline-flex items-center gap-xs">
+                    <span class="w-3 h-0.5 bg-accent inline-block"></span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Aktual</span>
+                  </span>
+                  <span class="inline-flex items-center gap-xs">
+                    <span class="w-3 h-0.5 bg-success inline-block"></span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Target</span>
+                  </span>
+                  <span class="inline-flex items-center gap-xs">
+                    <span class="w-3 h-0.5 bg-danger inline-block"></span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">USL / LSL</span>
+                  </span>
+                </div>
+              </header>
+
+              <div class="w-full overflow-x-auto">
+                <svg id="weightChartSvg" viewBox="0 0 760 250" class="w-full h-60" role="img" aria-label="Grafik Berat Produk terhadap USL, Target, dan LSL">
+                  <line x1="56" y1="30" x2="736" y2="30" stroke="#DCE2E8" stroke-width="1"></line>
+                  <line x1="56" y1="75" x2="736" y2="75" stroke="#DCE2E8" stroke-width="1"></line>
+                  <line x1="56" y1="120" x2="736" y2="120" stroke="#DCE2E8" stroke-width="1"></line>
+                  <line x1="56" y1="165" x2="736" y2="165" stroke="#DCE2E8" stroke-width="1"></line>
+                  <line x1="56" y1="210" x2="736" y2="210" stroke="#DCE2E8" stroke-width="1"></line>
+
+                  <line id="lineUsl" x1="56" y1="45" x2="736" y2="45" stroke="#D94343" stroke-width="1.5" stroke-dasharray="5,4"></line>
+                  <text id="labelUsl" x="62" y="40" fill="#9E2323" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="600">USL: 143.0 g</text>
+
+                  <line id="lineTarget" x1="56" y1="130" x2="736" y2="130" stroke="#168653" stroke-width="1.5" stroke-dasharray="4,4"></line>
+                  <text id="labelTarget" x="62" y="125" fill="#0E5A37" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="600">Target: 130.0 g</text>
+
+                  <line id="lineLsl" x1="56" y1="169" x2="736" y2="169" stroke="#D94343" stroke-width="1.5" stroke-dasharray="5,4"></line>
+                  <text id="labelLsl" x="62" y="183" fill="#9E2323" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="600">LSL: 124.0 g</text>
+
+                  <text id="yMaxLabel" x="48" y="34" text-anchor="end" fill="#687687" font-size="11" font-family="IBM Plex Mono, monospace">145</text>
+                  <text id="yMidLabel" x="48" y="124" text-anchor="end" fill="#687687" font-size="11" font-family="IBM Plex Mono, monospace">132</text>
+                  <text id="yMinLabel" x="48" y="214" text-anchor="end" fill="#687687" font-size="11" font-family="IBM Plex Mono, monospace">118</text>
+
+                  <polyline id="chartPolyline" fill="none" stroke="#2764A5" stroke-width="2.5" points="80,124 152,118 224,132 296,127 368,176 440,136 512,126 584,121 656,129 720,124"></polyline>
+                  <g id="chartPoints">
+                    <circle cx="80" cy="124" r="4" fill="#2764A5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                    <circle cx="152" cy="118" r="4" fill="#2764A5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                    <circle cx="224" cy="132" r="4" fill="#2764A5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                    <circle cx="296" cy="127" r="4" fill="#2764A5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                    <circle cx="368" cy="176" r="5" fill="#D94343" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                    <circle cx="440" cy="136" r="4" fill="#2764A5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                    <circle cx="512" cy="126" r="4" fill="#2764A5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                    <circle cx="584" cy="121" r="4" fill="#2764A5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                    <circle cx="656" cy="129" r="4" fill="#2764A5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                    <circle cx="720" cy="124" r="4" fill="#2764A5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                  </g>
+
+                  <g fill="#687687" font-size="11" font-family="IBM Plex Mono, monospace" text-anchor="middle">
+                    <text x="80" y="232">07:40</text>
+                    <text x="152" y="232">07:50</text>
+                    <text x="224" y="232">08:00</text>
+                    <text x="296" y="232">08:10</text>
+                    <text x="368" y="232">08:20</text>
+                    <text x="440" y="232">08:30</text>
+                    <text x="512" y="232">08:40</text>
+                    <text x="584" y="232">08:50</text>
+                    <text x="656" y="232">09:00</text>
+                    <text x="720" y="232">09:10</text>
+                  </g>
+                </svg>
+              </div>
+            </section>
+
+            <!-- C. Recent Inspection Table -->
+            <section class="bg-surface border border-border rounded overflow-hidden">
+              <header class="px-md py-md border-b border-border flex items-center justify-between">
+                <div>
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">C. Recent Inspection</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Klik baris tabel untuk melihat detail pengukuran dan riwayat proses.</p>
+                </div>
+                <a href="../qc-berat-produk/MonitoringBeratProduk.html" data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded border border-border bg-surface text-text-primary hover:bg-surface-subtle whitespace-nowrap">Input QC Baru</a>
+              </header>
+              <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-surface-subtle border-b border-border">
+                      <th scope="col" class="px-md py-sm text-text-primary uppercase tracking-wider whitespace-nowrap"><span data-design-text-token="label-md" class="font-label text-label-md">Jam</span></th>
+                      <th scope="col" class="px-md py-sm text-text-primary uppercase tracking-wider whitespace-nowrap"><span data-design-text-token="label-md" class="font-label text-label-md">Parameter</span></th>
+                      <th scope="col" class="px-md py-sm text-text-primary uppercase tracking-wider text-right whitespace-nowrap"><span data-design-text-token="label-md" class="font-label text-label-md">Aktual</span></th>
+                      <th scope="col" class="px-md py-sm text-text-primary uppercase tracking-wider text-right whitespace-nowrap"><span data-design-text-token="label-md" class="font-label text-label-md">Spesifikasi</span></th>
+                      <th scope="col" class="px-md py-sm text-text-primary uppercase tracking-wider whitespace-nowrap"><span data-design-text-token="label-md" class="font-label text-label-md">Hasil</span></th>
+                      <th scope="col" class="px-md py-sm text-text-primary uppercase tracking-wider whitespace-nowrap"><span data-design-text-token="label-md" class="font-label text-label-md">Proses</span></th>
+                      <th scope="col" class="px-md py-sm text-text-primary uppercase tracking-wider"><span data-design-text-token="label-md" class="font-label text-label-md">Keterangan</span></th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentInspectionBody" class="divide-y divide-border">
+                    <tr onclick="openInspectionModal(&#39;09:10&#39;, &#39;Berat Produk&#39;, &#39;130.8 g&#39;, &#39;124 – 143 g&#39;, &#39;OK&#39;, &#39;Normal&#39;, &#39;10 panel stabil sesuai target&#39;)" class="hover:bg-surface-subtle cursor-pointer transition-colors duration-state-change">
+                      <td class="px-md py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary">09:10</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Berat Produk</span></td>
+                      <td class="px-md py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary">130.8 g</span></td>
+                      <td class="px-md py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-secondary">124 – 143 g</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded-sm bg-success-tint text-on-success-tint whitespace-nowrap">OK</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Normal</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">10 panel stabil sesuai target</span></td>
+                    </tr>
+                    <tr onclick="openInspectionModal(&#39;09:00&#39;, &#39;Tebal Produk&#39;, &#39;1.51 mm&#39;, &#39;1.35 – 1.65 mm&#39;, &#39;OK&#39;, &#39;Normal&#39;, &#39;Posisi A/B/C/D merata&#39;)" class="hover:bg-surface-subtle cursor-pointer transition-colors duration-state-change">
+                      <td class="px-md py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary">09:00</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Tebal Produk</span></td>
+                      <td class="px-md py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary">1.51 mm</span></td>
+                      <td class="px-md py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-secondary">1.35 – 1.65 mm</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded-sm bg-success-tint text-on-success-tint whitespace-nowrap">OK</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Normal</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Posisi A/B/C/D merata</span></td>
+                    </tr>
+                    <tr onclick="openInspectionModal(&#39;08:30&#39;, &#39;Berat Produk&#39;, &#39;128.9 g&#39;, &#39;124 – 143 g&#39;, &#39;OK&#39;, &#39;Cek Ulang&#39;, &#39;Hasil verifikasi pasca adjustment hopper&#39;)" class="hover:bg-surface-subtle cursor-pointer transition-colors duration-state-change">
+                      <td class="px-md py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary">08:30</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Berat Produk</span></td>
+                      <td class="px-md py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary">128.9 g</span></td>
+                      <td class="px-md py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-secondary">124 – 143 g</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded-sm bg-success-tint text-on-success-tint whitespace-nowrap">OK</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded-sm bg-warning-tint text-on-warning-tint whitespace-nowrap">Cek Ulang</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Verifikasi pasca adjustment hopper</span></td>
+                    </tr>
+                    <tr onclick="openInspectionModal(&#39;08:20&#39;, &#39;Berat Produk&#39;, &#39;122.4 g&#39;, &#39;124 – 143 g&#39;, &#39;NG&#39;, &#39;Problem&#39;, &#39;Di bawah LSL 124 g — eskalasi Adjustment&#39;)" class="hover:bg-surface-subtle cursor-pointer transition-colors duration-state-change">
+                      <td class="px-md py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary">08:20</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Berat Produk</span></td>
+                      <td class="px-md py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-danger-tint">122.4 g</span></td>
+                      <td class="px-md py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-secondary">124 – 143 g</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded-sm bg-danger-tint text-on-danger-tint whitespace-nowrap">NG</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded-sm bg-danger-tint text-on-danger-tint whitespace-nowrap">Problem</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Di bawah LSL 124 g — Adjustment</span></td>
+                    </tr>
+                    <tr onclick="openInspectionModal(&#39;07:45&#39;, &#39;Moisture Loss&#39;, &#39;1.82 %&#39;, &#39;1.0 – 2.5 %&#39;, &#39;OK&#39;, &#39;Start up&#39;, &#39;Start up awal Shift 1 Line 1&#39;)" class="hover:bg-surface-subtle cursor-pointer transition-colors duration-state-change">
+                      <td class="px-md py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary">07:45</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Moisture Loss</span></td>
+                      <td class="px-md py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary">1.82 %</span></td>
+                      <td class="px-md py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-secondary">1.0 – 2.5 %</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded-sm bg-success-tint text-on-success-tint whitespace-nowrap">OK</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Start up</span></td>
+                      <td class="px-md py-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Start up awal Shift 1 Line 1</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right 4 Columns -->
+          <div class="col-span-12 lg:col-span-4 flex flex-col gap-lg">
+            <!-- D. NG Alert -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface border border-border rounded p-md flex flex-col gap-md">
+              <header class="flex items-center justify-between">
+                <div class="flex items-center gap-sm">
+                  <span class="material-symbols-outlined text-on-danger-tint text-[20px]">warning</span>
+                  <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-text-primary">D. NG Alert</h2>
+                </div>
+                <span data-design-text-token="label-md" class="font-label text-label-md px-sm py-xs rounded-sm bg-danger-tint text-on-danger-tint tabular-nums whitespace-nowrap">3 Temuan</span>
+              </header>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                Terdapat 3 catatan NG pada Shift 1 (2x Berat Produk, 1x Tebal Produk). Lakukan pencatatan Adjustment dan Cek Ulang.
+              </p>
+              <footer class="pt-sm border-t border-border flex justify-end">
+                <a href="../ng-tindakan/NgDanTindakan.html" class="inline-flex items-center gap-xs px-md py-xs rounded bg-primary text-on-primary hover:bg-accent transition-colors duration-state-change">
+                  <span data-design-text-token="label-md" class="font-label text-label-md">Buka NG &amp; Tindakan</span>
+                  <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </a>
+              </footer>
+            </article>
+
+            <!-- E. Production Information -->
+            <section class="bg-surface border border-border rounded p-md flex flex-col gap-sm">
+              <header class="flex items-center justify-between border-b border-border pb-sm">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-text-primary">E. Production Information</h2>
+                <a href="../setup-produksi/SetupProduksi.html" data-design-text-token="label-md" class="font-label text-label-md text-accent hover:underline">Ubah Setup</a>
+              </header>
+              <dl class="grid grid-cols-2 gap-y-sm gap-x-md pt-xs">
+                <div>
+                  <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Tanggal</dt>
+                  <dd data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary tabular-nums">28 Nov 2026</dd>
+                </div>
+                <div>
+                  <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Shift</dt>
+                  <dd id="infoShift" data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Shift 1</dd>
+                </div>
+                <div>
+                  <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Line</dt>
+                  <dd id="infoLine" data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Line 1</dd>
+                </div>
+                <div>
+                  <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Type Pasta / Plate</dt>
+                  <dd id="infoType" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary">Positive / F1.4</dd>
+                </div>
+                <div>
+                  <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Operator</dt>
+                  <dd data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Si A</dd>
+                </div>
+                <div>
+                  <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Inspector</dt>
+                  <dd data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Si B</dd>
+                </div>
+                <div>
+                  <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Group Leader</dt>
+                  <dd data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Si C</dd>
+                </div>
+                <div>
+                  <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Umur Belt</dt>
+                  <dd data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary tabular-nums">14 Hari</dd>
+                </div>
+              </dl>
+            </section>
+
+            <!-- B. Inspection Schedule -->
+            <section class="bg-surface border border-border rounded overflow-hidden">
+              <header class="px-md py-sm border-b border-border flex items-center justify-between">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-text-primary">B. Inspection Schedule</h2>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">8 Modul</span>
+              </header>
+              <div class="divide-y divide-border">
+                <div class="px-md py-sm flex items-center justify-between gap-sm">
+                  <div class="min-w-0">
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">1. Berat Produk</div>
+                    <div data-design-text-token="label-md" class="font-label text-label-md text-text-secondary truncate tabular-nums">Setiap 10 mnt • Berikutnya 09:20</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary tabular-nums">10/48</div>
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-xs py-xs rounded-sm bg-success-tint text-on-success-tint whitespace-nowrap">On Track</span>
+                  </div>
+                </div>
+                <div class="px-md py-sm flex items-center justify-between gap-sm">
+                  <div class="min-w-0">
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">2. Tebal Produk</div>
+                    <div data-design-text-token="label-md" class="font-label text-label-md text-text-secondary truncate tabular-nums">Setiap 1 jam • Berikutnya 10:00</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary tabular-nums">2/8</div>
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-xs py-xs rounded-sm bg-success-tint text-on-success-tint whitespace-nowrap">On Track</span>
+                  </div>
+                </div>
+                <div class="px-md py-sm flex items-center justify-between gap-sm">
+                  <div class="min-w-0">
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">3. Kerataan Tumpukan</div>
+                    <div data-design-text-token="label-md" class="font-label text-label-md text-text-secondary truncate">Start up &amp; After break</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary tabular-nums">1/2</div>
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-xs py-xs rounded-sm bg-accent-tint text-on-accent-tint whitespace-nowrap">After Break</span>
+                  </div>
+                </div>
+                <div class="px-md py-sm flex items-center justify-between gap-sm">
+                  <div class="min-w-0">
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">4. Selisih Berat Plate</div>
+                    <div data-design-text-token="label-md" class="font-label text-label-md text-text-secondary truncate">Start up &amp; After break</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary tabular-nums">1/2</div>
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-xs py-xs rounded-sm bg-accent-tint text-on-accent-tint whitespace-nowrap">After Break</span>
+                  </div>
+                </div>
+                <div class="px-md py-sm flex items-center justify-between gap-sm">
+                  <div class="min-w-0">
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">5. Moisture Loss</div>
+                    <div data-design-text-token="label-md" class="font-label text-label-md text-text-secondary truncate">Start up &amp; After break</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary tabular-nums">1/2</div>
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-xs py-xs rounded-sm bg-accent-tint text-on-accent-tint whitespace-nowrap">After Break</span>
+                  </div>
+                </div>
+                <div class="px-md py-sm flex items-center justify-between gap-sm">
+                  <div class="min-w-0">
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">6. Moisture Pasta</div>
+                    <div data-design-text-token="label-md" class="font-label text-label-md text-text-secondary truncate">Start up &amp; After break</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary tabular-nums">1/2</div>
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-xs py-xs rounded-sm bg-accent-tint text-on-accent-tint whitespace-nowrap">After Break</span>
+                  </div>
+                </div>
+                <div class="px-md py-sm flex items-center justify-between gap-sm">
+                  <div class="min-w-0">
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">7. Parameter FDO</div>
+                    <div data-design-text-token="label-md" class="font-label text-label-md text-text-secondary truncate">Start up &amp; After break</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary tabular-nums">1/2</div>
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-xs py-xs rounded-sm bg-accent-tint text-on-accent-tint whitespace-nowrap">After Break</span>
+                  </div>
+                </div>
+                <div class="px-md py-sm flex items-center justify-between gap-sm">
+                  <div class="min-w-0">
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">8. Penetrasi</div>
+                    <div data-design-text-token="label-md" class="font-label text-label-md text-text-secondary truncate">Start up &amp; After break</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary tabular-nums">1/2</div>
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-xs py-xs rounded-sm bg-accent-tint text-on-accent-tint whitespace-nowrap">After Break</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Inspection Detail Modal -->
+  <div id="inspectionModal" class="hidden fixed inset-0 z-50 bg-primary/50 flex items-center justify-center p-md" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bg-surface border border-border rounded w-full max-w-md p-lg flex flex-col gap-md">
+      <header class="flex items-center justify-between border-b border-border pb-sm">
+        <h3 id="modalTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Detail Pemeriksaan</h3>
+        <button type="button" onclick="closeInspectionModal()" aria-label="Tutup" class="w-8 h-8 rounded border border-border flex items-center justify-center text-text-secondary hover:bg-surface-subtle">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </header>
+      <dl class="grid grid-cols-2 gap-sm">
+        <div>
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Jam</dt>
+          <dd id="mJam" data-design-text-token="mono-md" class="font-mono text-mono-md text-text-primary"></dd>
+        </div>
+        <div>
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Parameter</dt>
+          <dd id="mParam" data-design-text-token="body-md" class="font-body text-body-md text-text-primary"></dd>
+        </div>
+        <div>
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Nilai Aktual</dt>
+          <dd id="mAktual" data-design-text-token="mono-md" class="font-mono text-mono-md text-text-primary"></dd>
+        </div>
+        <div>
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Spesifikasi</dt>
+          <dd id="mSpec" data-design-text-token="mono-md" class="font-mono text-mono-md text-text-secondary"></dd>
+        </div>
+        <div>
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Hasil</dt>
+          <dd id="mHasil" data-design-text-token="label-md" class="font-label text-label-md"></dd>
+        </div>
+        <div>
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Status Proses</dt>
+          <dd id="mStatus" data-design-text-token="body-md" class="font-body text-body-md text-text-primary"></dd>
+        </div>
+        <div class="col-span-2 pt-xs border-t border-border">
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Keterangan</dt>
+          <dd id="mKet" data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary mt-xs"></dd>
+        </div>
+      </dl>
+      <footer class="flex justify-end gap-sm pt-sm border-t border-border">
+        <button type="button" onclick="closeInspectionModal()" class="px-md py-xs rounded border border-border bg-surface text-text-primary hover:bg-surface-subtle">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Tutup</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="toastNotice" class="hidden fixed bottom-6 right-6 z-50 bg-primary text-on-primary px-md py-sm rounded border border-accent flex items-center gap-sm">
+    <span class="material-symbols-outlined text-[18px]">info</span>
+    <span id="toastText" data-design-text-token="body-sm" class="font-body text-body-sm"></span>
+  </div>
+
+  <script>
+    const plateSpecs = {
+      Positive: {
+        'F1.4': { target: 130, lsl: 124, usl: 143 },
+        'LMX1.2': { target: 157, lsl: 149, usl: 172 },
+        'LX1.3': { target: 133, lsl: 127, usl: 147 }
+      },
+      Negative: {
+        'F1.4': { target: 146, lsl: 139, usl: 155 },
+        'LMX1.2': { target: 141, lsl: 134, usl: 150 },
+        'LX1.4': { target: 157, lsl: 149, usl: 166 }
+      }
+    };
+
+    function updatePlateOptions() {
+      const pasta = document.getElementById('filterPasta').value;
+      const plateSelect = document.getElementById('filterPlate');
+      const plates = Object.keys(plateSpecs[pasta]);
+      plateSelect.innerHTML = plates.map(p => `<option value="${p}">${p}</option>`).join('');
+    }
+
+    function applyDashboardFilters() {
+      const shift = document.getElementById('filterShift').value;
+      const line = document.getElementById('filterLine').value;
+      const pasta = document.getElementById('filterPasta').value;
+      const plate = document.getElementById('filterPlate').value;
+      const spec = plateSpecs[pasta][plate];
+
+      document.getElementById('infoShift').textContent = shift;
+      document.getElementById('infoLine').textContent = line;
+      document.getElementById('infoType').textContent = `${pasta} / ${plate}`;
+      document.getElementById('chartSpecSubtitle').textContent =
+        `Type Pasta: ${pasta} • Type Plate: ${plate} • Target: ${spec.target} g • LSL: ${spec.lsl} g • USL: ${spec.usl} g`;
+      document.getElementById('labelUsl').textContent = `USL: ${spec.usl}.0 g`;
+      document.getElementById('labelTarget').textContent = `Target: ${spec.target}.0 g`;
+      document.getElementById('labelLsl').textContent = `LSL: ${spec.lsl}.0 g`;
+      document.getElementById('yMaxLabel').textContent = spec.usl + 2;
+      document.getElementById('yMidLabel').textContent = spec.target + 2;
+      document.getElementById('yMinLabel').textContent = spec.lsl - 6;
+
+      const lineOffset = parseInt(line.replace('Line ', ''), 10) || 1;
+      const total = 140 + lineOffset * 8;
+      const ng = lineOffset === 1 ? 3 : (lineOffset % 2 === 0 ? 1 : 2);
+      const ok = total - ng;
+      const comp = ((ok / total) * 100).toFixed(2) + '%';
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiOk').textContent = ok;
+      document.getElementById('kpiNg').textContent = ng;
+      document.getElementById('kpiCompliance').textContent = comp;
+    }
+
+    function openInspectionModal(jam, param, aktual, spec, hasil, status, ket) {
+      document.getElementById('mJam').textContent = jam;
+      document.getElementById('mParam').textContent = param;
+      document.getElementById('mAktual').textContent = aktual;
+      document.getElementById('mSpec').textContent = spec;
+      const hasilEl = document.getElementById('mHasil');
+      hasilEl.textContent = hasil;
+      hasilEl.className = hasil === 'OK' ? 'font-label text-label-md text-on-success-tint' : 'font-label text-label-md text-on-danger-tint';
+      document.getElementById('mStatus').textContent = status;
+      document.getElementById('mKet').textContent = ket;
+      document.getElementById('inspectionModal').classList.remove('hidden');
+    }
+
+    function closeInspectionModal() {
+      document.getElementById('inspectionModal').classList.add('hidden');
+    }
+
+    function showModuleNotice(name) {
+      const toast = document.getElementById('toastNotice');
+      document.getElementById('toastText').textContent = `Modul "${name}" siap ditambahkan pada tahap berikutnya.`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+  </script>
+
+
+</body></html>
