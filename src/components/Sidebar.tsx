@@ -29,26 +29,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const navContent = (
-    <aside className="w-[245px] shrink-0 bg-sidebar text-on-sidebar min-h-screen flex flex-col justify-between border-r border-primary select-none">
-      <div className="flex flex-col">
-        {/* Brand Header */}
-        <div className="h-[56px] px-4 flex items-center justify-between border-b border-sidebar-hover">
+    <aside className="w-[245px] shrink-0 bg-sidebar text-on-sidebar h-full flex flex-col border-r border-primary select-none">
+      {/* Brand Header */}
+      <div className="h-[60px] shrink-0 px-3 flex items-center justify-between border-b border-sidebar-hover">
           <button
             type="button"
             onClick={() => handleNav('dashboard')}
-            className="flex items-center gap-2 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded-sm"
+            className="flex items-center gap-2.5 text-left min-w-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded-sm"
           >
-            <div className="w-7 h-7 rounded-sm bg-accent flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-on-accent text-[18px]">
-                precision_manufacturing
-              </span>
+            <div className="w-9 h-9 rounded bg-white p-0.5 flex items-center justify-center shrink-0 overflow-hidden border border-white/20">
+              <img
+                src="/assets/aistudio/Screenshot_2026-11-30_at_10.27.22_AM_0d799189.png"
+                alt="Logo PT Trimitra Baterai Prakasa"
+                className="w-full h-full object-contain scale-[1.06]"
+              />
             </div>
-            <div className="flex flex-col leading-tight">
-              <span className="font-label text-[12px] leading-[16px] font-medium tracking-wide text-on-sidebar whitespace-nowrap">
-                PASTING QUALITY
+            <div className="flex flex-col leading-tight min-w-0">
+              <span className="font-label text-[12.5px] leading-[16px] font-semibold tracking-wide text-on-sidebar whitespace-nowrap truncate">
+                Quality Control Pasting
               </span>
-              <span className="font-mono text-[12px] leading-[16px] font-medium text-sidebar-muted whitespace-nowrap">
-                MONITOR MES v2.4
+              <span className="font-body text-[10.5px] leading-[14px] text-sidebar-muted whitespace-nowrap truncate">
+                PT Trimitra Baterai Prakasa
               </span>
             </div>
           </button>
@@ -56,14 +57,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={onCloseMobile}
             aria-label="Tutup menu"
-            className="lg:hidden text-sidebar-muted hover:text-on-sidebar p-1"
+            className="lg:hidden text-sidebar-muted hover:text-on-sidebar p-1 shrink-0"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>
 
-        {/* Main Navigation */}
-        <nav className="p-2 flex flex-col gap-1 overflow-y-auto" aria-label="Navigasi Utama">
+      {/* Main Navigation */}
+      <nav className="p-2 flex flex-col gap-1 overflow-y-auto flex-1 min-h-0" aria-label="Navigasi Utama">
           <button
             type="button"
             onClick={() => handleNav('dashboard')}
@@ -115,6 +116,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <span className="material-symbols-outlined text-[18px]">assessment</span>
             <span className="font-label text-[14px] leading-[20px] font-medium">Laporan</span>
+          </button>
+
+          {/* Koneksi */}
+          <button
+            type="button"
+            onClick={() => handleNav('koneksi')}
+            className={`w-full text-left flex items-center gap-2 px-2 py-2 rounded-sm transition-colors duration-100 whitespace-nowrap ${
+              activeRoute === 'koneksi'
+                ? 'bg-accent text-on-accent'
+                : 'text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">sensors</span>
+            <span className="font-label text-[14px] leading-[20px] font-medium">Koneksi</span>
           </button>
 
           {/* Master Data Collapsible Group */}
@@ -171,14 +186,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   <span className="font-body text-[13px] leading-[18px]">Master Parameter FDO</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleNav('master-karyawan')}
+                  className={`w-full text-left px-2 py-1 rounded-sm transition-colors duration-100 whitespace-nowrap ${
+                    activeRoute === 'master-karyawan'
+                      ? 'bg-accent text-on-accent'
+                      : 'text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar'
+                  }`}
+                >
+                  <span className="font-body text-[13px] leading-[18px]">Master Nama Karyawan</span>
+                </button>
               </div>
             )}
           </div>
-        </nav>
-      </div>
+      </nav>
 
       {/* Bottom Inspector Footer */}
-      <div className="p-4 border-t border-sidebar-hover flex flex-col gap-2 bg-sidebar">
+      <div className="p-4 shrink-0 border-t border-sidebar-hover flex flex-col gap-2 bg-sidebar">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-sm bg-sidebar-hover flex items-center justify-center text-on-sidebar shrink-0">
             <span className="font-label text-[12px] leading-[16px] font-medium">
@@ -215,8 +240,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop persistent sidebar */}
-      <div className="hidden lg:flex shrink-0">{navContent}</div>
+      {/* Desktop persistent frozen sidebar */}
+      <div className="hidden lg:block shrink-0 sticky top-0 h-screen z-30">{navContent}</div>
 
       {/* Mobile slide-over sidebar */}
       {mobileOpen && (
@@ -226,7 +251,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <div className="relative z-50 flex">{navContent}</div>
+          <div className="relative z-50 flex h-full">{navContent}</div>
         </div>
       )}
     </>

@@ -41,7 +41,9 @@ export type NavRoute =
   | 'laporan'
   | 'master-positive'
   | 'master-negative'
-  | 'master-fdo';
+  | 'master-fdo'
+  | 'master-karyawan'
+  | 'koneksi';
 
 export interface PlateSpec {
   id: string;
@@ -67,6 +69,38 @@ export interface FdoSpec {
   line: LineType;
   tempMin: number;
   tempMax: number;
+}
+
+export type EmployeeRole = 'Operator' | 'QC Inspector' | 'Group Leader';
+
+export interface EmployeeRecord {
+  id: string;
+  npk: string;
+  name: string;
+  role: EmployeeRole;
+}
+
+export type InstrumentId = 'caliper-digital' | 'timbangan-digital' | 'moisture-analyzer';
+
+export type InstrumentConnectionStatus = 'connected' | 'disconnected';
+
+export type InstrumentTransport = 'Web Serial (USB/RS-232)' | 'USB Bridge / Simulasi';
+
+export interface InstrumentDevice {
+  id: InstrumentId;
+  name: string;
+  modelCode: string;
+  scopeLabel: string;
+  unit: 'mm' | 'g' | '%';
+  decimals: number;
+  portLabel: string;
+  baudRate: number;
+  transport: InstrumentTransport;
+  status: InstrumentConnectionStatus;
+  autoStream: boolean;
+  lastReading: number | null;
+  lastReadingAt: string | null;
+  disconnectNote?: string;
 }
 
 export interface QCModuleDefinition {

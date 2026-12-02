@@ -13,6 +13,7 @@ import {
   calculateKerataanHasil,
   calculateSelisihBerat,
   calculateSelisihBeratSidePasta,
+  calculateTebalRataRataPerPlate,
   evaluateModuleMeasurement,
   generateWeightSeriesForFilter,
   getCurrentTimeHHMM,
@@ -54,7 +55,7 @@ export const QcModuleView: React.FC<QcModuleViewProps> = ({
 
   // 4-point thickness inputs
   const [points4, setPoints4] = useState<string[]>(() =>
-    Array.from({ length: 4 }, () => String(plateSpec.thicknessTarget))
+    Array.from({ length: 4 }, () => (plateSpec.thicknessTarget * 10).toFixed(1))
   );
 
   // Single numeric input for other modules
@@ -73,7 +74,7 @@ export const QcModuleView: React.FC<QcModuleViewProps> = ({
       setPanels10(Array.from({ length: 10 }, () => String(plateSpec.weightTarget)));
       setProcessStatus('Normal');
     } else if (moduleId === 'tebal-produk') {
-      setPoints4(Array.from({ length: 4 }, () => String(plateSpec.thicknessTarget)));
+      setPoints4(Array.from({ length: 4 }, () => (plateSpec.thicknessTarget * 10).toFixed(1)));
       setProcessStatus('Normal');
     } else if (moduleId === 'kerataan-tumpukan') {
       setSingleValue('14.0');
@@ -138,7 +139,7 @@ export const QcModuleView: React.FC<QcModuleViewProps> = ({
     if (moduleId === 'tebal-produk') {
       const nums = points4.map((v) => parseFloat(v)).filter((n) => !Number.isNaN(n));
       if (nums.length === 0) return null;
-      return nums.reduce((a, b) => a + b, 0) / nums.length;
+      return calculateTebalRataRataPerPlate(nums);
     }
     if (moduleId === 'kerataan-tumpukan') {
       const parsed = parseFloat(singleValue);
@@ -272,6 +273,21 @@ export const QcModuleView: React.FC<QcModuleViewProps> = ({
     });
     setNotes('');
     setTime(getCurrentTimeHHMM());
+    if (moduleId === 'berat-produk') {
+      setPanels10(Array.from({ length: 10 }, () => ''));
+    } else if (moduleId === 'tebal-produk') {
+      setPoints4(['', '', '', '']);
+    } else if (moduleId === 'selisih-berat') {
+      setSelisihKananGrid('');
+      setSelisihKananAfterFdo('');
+      setSelisihKiriGrid('');
+      setSelisihKiriAfterFdo('');
+    } else if (moduleId === 'parameter-fdo') {
+      setFdoSetting('');
+      setSingleValue('');
+    } else {
+      setSingleValue('');
+    }
   };
 
   return (
@@ -433,7 +449,22 @@ export const QcModuleView: React.FC<QcModuleViewProps> = ({
             )}
 
             {moduleId === 'tebal-produk' && (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-3">
+                <div className="bg-surface-subtle border border-border rounded p-3 flex flex-col items-center gap-2">
+                  <div className="w-full flex items-center justify-between">
+                    <span className="font-label text-[12px] font-medium text-text-primary">
+                      Sketsa Titik Pengukuran (± 1/4 bagian)
+                    </span>
+                    <span className="font-mono text-[11px] text-text-secondary">Posisi A, B, C, D</span>
+                  </div>
+                  <div className="bg-white border border-border rounded px-2.5 py-1.5 w-full flex justify-center">
+                    <img
+                      src="/assets/aistudio/Screenshot_2026-11-30_at_8.29.01_AM_ff373cd9.png"
+                      alt="Sketsa titik pengukuran tebal produk posisi A, B, C, dan D (± 1/4 bagian)"
+                      className="h-[92px] w-auto max-w-full object-contain block"
+                    />
+                  </div>
+                </div>
                 <div className="flex items-center justify-between">
                   <span className="font-label text-[12px] font-medium text-text-secondary">
                     Ketebalan Posisi A / B / C / D (mm)

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as XLSX from 'xlsx';
 import { INITIAL_INSPECTIONS, INITIAL_SETUP, QC_MODULES } from '../data/initialData';
+import { DOCUMENT_NUMBER } from './qcHelpers';
 import {
   buildExcelFilename,
   buildQualityReportWorkbook,
@@ -31,7 +32,7 @@ test('filterRecordsBySelectedModules only keeps records matching checked QC para
   assert.equal(filterRecordsBySelectedModules(INITIAL_INSPECTIONS, []).length, 0);
 });
 
-test('buildQualityReportWorkbook generates Rekapitulasi, Detail Data, and selected parameter sheets only', () => {
+test('buildQualityReportWorkbook generates Rekapitulasi, Detail Data, and selected parameter sheets with DOC. NO, Operator, Group Leader, and Monitoring Produk', () => {
   const selectedIds = ['kerataan-tumpukan', 'parameter-fdo'] as const;
   const wb = buildQualityReportWorkbook({
     modules: QC_MODULES,
@@ -51,17 +52,44 @@ test('buildQualityReportWorkbook generates Rekapitulasi, Detail Data, and select
   const recapRows = XLSX.utils.sheet_to_json<(string | number)[]>(wb.Sheets['Rekapitulasi'], {
     header: 1,
   });
+  assert.equal(recapRows[0][0], 'Laporan Kualitas Pasting - Rekapitulasi Per Monitoring Produk');
+  assert.equal(recapRows[0][2], DOCUMENT_NUMBER);
+  assert.equal(recapRows[3][0], 'Operator');
+  assert.equal(recapRows[3][1], INITIAL_SETUP.operator);
+  assert.equal(recapRows[3][2], 'Group Leader');
+  assert.equal(recapRows[3][3], INITIAL_SETUP.groupLeader);
+  assert.equal(recapRows[6][1], 'Monitoring Produk');
   const paramNames = recapRows.slice(7).map((row) => row[1]);
   assert.deepEqual(paramNames, ['Kerataan Tumpukan Plate', 'Parameter FDO']);
+
+  const detailRows = XLSX.utils.sheet_to_json<(string | number)[]>(wb.Sheets['Detail Data'], {
+    header: 1,
+  });
+  assert.equal(detailRows[0][2], DOCUMENT_NUMBER);
+  assert.equal(detailRows[1][0], 'Operator');
+  assert.equal(detailRows[1][1], INITIAL_SETUP.operator);
+  assert.equal(detailRows[1][2], 'Group Leader');
+  assert.equal(detailRows[1][3], INITIAL_SETUP.groupLeader);
+  assert.equal(detailRows[3][0], 'No');
+  assert.equal(detailRows[3][7], 'Monitoring Produk');
+  assert.equal(detailRows[3][13], 'Operator');
+  assert.equal(detailRows[3][14], 'Group Leader');
+  assert.equal(detailRows[4][13], INITIAL_SETUP.operator);
+  assert.equal(detailRows[4][14], INITIAL_SETUP.groupLeader);
 
   const fdoRows = XLSX.utils.sheet_to_json<(string | number)[]>(
     wb.Sheets[getModuleSheetName('parameter-fdo')],
     { header: 1 }
   );
-  assert.equal(fdoRows[0][7], 'Setting (°C)');
-  assert.equal(fdoRows[0][8], 'Aktual (°C)');
-  assert.equal(fdoRows[1][7], 220);
-  assert.equal(fdoRows[1][8], 220);
+  assert.equal(fdoRows[0][2], DOCUMENT_NUMBER);
+  assert.equal(fdoRows[1][0], 'Operator');
+  assert.equal(fdoRows[1][1], INITIAL_SETUP.operator);
+  assert.equal(fdoRows[1][2], 'Group Leader');
+  assert.equal(fdoRows[1][3], INITIAL_SETUP.groupLeader);
+  assert.equal(fdoRows[3][7], 'Setting (°C)');
+  assert.equal(fdoRows[3][8], 'Aktual (°C)');
+  assert.equal(fdoRows[4][7], 220);
+  assert.equal(fdoRows[4][8], 220);
 });
 
 test('createExcelWorkbookBuffer produces a valid readable .xlsx workbook for all 8 parameters', () => {

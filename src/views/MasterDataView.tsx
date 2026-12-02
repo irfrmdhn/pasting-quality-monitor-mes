@@ -1,5 +1,13 @@
-import React, { useState } from 'react';
-import { FdoSpec, PastaType, PlateSpec } from '../types/qc';
+import React, { useEffect, useRef, useState } from 'react';
+import { EmployeeMasterSection } from '../components/EmployeeMasterSection';
+import { EmployeeRecord, FdoSpec, PastaType, PlateSpec } from '../types/qc';
+import {
+  createFdoMasterExcelBuffer,
+  createPlateMasterExcelBuffer,
+  parseFdoMasterExcelBuffer,
+  parsePlateMasterExcelBuffer,
+  triggerExcelArrayBufferDownload,
+} from '../utils/masterExcel';
 import {
   formatMoistureLossSpec,
   formatMoisturePastaSpec,
@@ -7,12 +15,20 @@ import {
 } from '../utils/qcHelpers';
 
 interface MasterDataViewProps {
-  mode: 'positive' | 'negative' | 'fdo';
+  mode: 'positive' | 'negative' | 'fdo' | 'karyawan';
   plateSpecs: PlateSpec[];
   fdoSpecs: FdoSpec[];
+  employees: EmployeeRecord[];
   onUpdatePlateSpec: (spec: PlateSpec) => void;
   onAddPlateSpec: (spec: PlateSpec) => void;
+  onImportPlateSpecs: (specs: PlateSpec[], message: string) => void;
   onUpdateFdoSpec: (spec: FdoSpec) => void;
+  onImportFdoSpecs: (specs: FdoSpec[], message: string) => void;
+  onAddEmployee: (employee: EmployeeRecord) => void;
+  onUpdateEmployee: (employee: EmployeeRecord) => void;
+  onDeleteEmployee: (employeeId: string) => void;
+  onImportEmployees: (employees: EmployeeRecord[], message: string) => void;
+  onMasterToast: (message: string) => void;
 }
 
 interface PlateSpecDraft {
@@ -161,9 +177,17 @@ export const MasterDataView: React.FC<MasterDataViewProps> = ({
   mode,
   plateSpecs,
   fdoSpecs,
+  employees,
   onUpdatePlateSpec,
   onAddPlateSpec,
+  onImportPlateSpecs,
   onUpdateFdoSpec,
+  onImportFdoSpecs,
+  onAddEmployee,
+  onUpdateEmployee,
+  onDeleteEmployee,
+  onImportEmployees,
+  onMasterToast,
 }) => {
   const [editingSpec, setEditingSpec] = useState<PlateSpec | null>(null);
   const [editDraft, setEditDraft] = useState<PlateSpecDraft | null>(null);
@@ -176,8 +200,70 @@ export const MasterDataView: React.FC<MasterDataViewProps> = ({
   const [addDraft, setAddDraft] = useState<PlateSpecDraft>(() => getDefaultPlateDraft('Positive'));
   const [addError, setAddError] = useState<string | null>(null);
 
+  const [importError, setImportError] = useState<string | null>(null);
+  const plateFileInputRef = useRef<HTMLInputElement>(null);
+  const fdoFileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setImportError(null);
+  }, [mode]);
+
   const pastaFilter: PastaType = mode === 'negative' ? 'Negative' : 'Positive';
   const filteredPlates = plateSpecs.filter((s) => s.pastaType === pastaFilter);
+
+  const handleExportPlates = () => {
+    const buffer = createPlateMasterExcelBuffer(pastaFilter, plateSpecs);
+    triggerExcelArrayBufferDownload(buffer, `Master-Plate-${pastaFilter}.xlsx`);
+    onMasterToast(`Master Plate ${pastaFilter} (${filteredPlates.length} tipe) berhasil diunduh.`);
+  };
+
+  const handleImportPlates = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const buffer = await file.arrayBuffer();
+      const parsed = parsePlateMasterExcelBuffer(buffer, pastaFilter, plateSpecs);
+      if (parsed.errors.length > 0) {
+        setImportError(parsed.errors.slice(0, 3).join(' '));
+        return;
+      }
+      setImportError(null);
+      onImportPlateSpecs(
+        parsed.specs,
+        `Import Master ${pastaFilter} berhasil: ${parsed.addedCount} ditambah, ${parsed.updatedCount} diperbarui.`
+      );
+    } catch {
+      setImportError(`Gagal membaca file Excel Master ${pastaFilter}.`);
+    }
+  };
+
+  const handleExportFdo = () => {
+    const buffer = createFdoMasterExcelBuffer(fdoSpecs);
+    triggerExcelArrayBufferDownload(buffer, 'Master-Parameter-FDO.xlsx');
+    onMasterToast(`Master Parameter FDO (${fdoSpecs.length} line) berhasil diunduh.`);
+  };
+
+  const handleImportFdo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const buffer = await file.arrayBuffer();
+      const parsed = parseFdoMasterExcelBuffer(buffer, fdoSpecs);
+      if (parsed.errors.length > 0) {
+        setImportError(parsed.errors.slice(0, 3).join(' '));
+        return;
+      }
+      setImportError(null);
+      onImportFdoSpecs(
+        parsed.specs,
+        `Import Master Parameter FDO berhasil: ${parsed.updatedCount} line diperbarui.`
+      );
+    } catch {
+      setImportError('Gagal membaca file Excel Master Parameter FDO.');
+    }
+  };
 
   const openEditPlateModal = (spec: PlateSpec) => {
     setEditingSpec({ ...spec });
@@ -237,6 +323,19 @@ export const MasterDataView: React.FC<MasterDataViewProps> = ({
     setAddingPlate(false);
   };
 
+  if (mode === 'karyawan') {
+    return (
+      <EmployeeMasterSection
+        employees={employees}
+        onAddEmployee={onAddEmployee}
+        onUpdateEmployee={onUpdateEmployee}
+        onDeleteEmployee={onDeleteEmployee}
+        onImportEmployees={onImportEmployees}
+        onToast={onMasterToast}
+      />
+    );
+  }
+
   if (mode === 'fdo') {
     return (
       <div className="flex flex-col gap-6">
@@ -249,7 +348,49 @@ export const MasterDataView: React.FC<MasterDataViewProps> = ({
               Standar temperatur (°C) minimum dan maksimum per line produksi.
             </p>
           </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <input
+              ref={fdoFileInputRef}
+              type="file"
+              accept=".xlsx,.xls"
+              onChange={handleImportFdo}
+              className="hidden"
+              aria-label="Pilih file Excel Master Parameter FDO"
+            />
+            <button
+              type="button"
+              onClick={handleExportFdo}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-border bg-surface text-text-primary hover:bg-surface-subtle transition-colors duration-100 font-label text-[13px] font-medium whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[18px]">download</span>
+              Export Excel
+            </button>
+            <button
+              type="button"
+              onClick={() => fdoFileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-border bg-surface text-text-primary hover:bg-surface-subtle transition-colors duration-100 font-label text-[13px] font-medium whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[18px]">upload_file</span>
+              Import Excel
+            </button>
+          </div>
         </section>
+
+        {importError && (
+          <div
+            role="alert"
+            className="bg-danger-bg border border-danger rounded px-4 py-2.5 flex items-center justify-between gap-3 text-danger font-body text-[13px]"
+          >
+            <span>{importError}</span>
+            <button
+              type="button"
+              onClick={() => setImportError(null)}
+              className="font-label text-[12px] underline shrink-0"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
 
         <section className="bg-surface border border-border rounded overflow-hidden">
           <div className="overflow-x-auto">
@@ -396,15 +537,57 @@ export const MasterDataView: React.FC<MasterDataViewProps> = ({
             Batas spesifikasi standar (LSL, Target, USL) untuk berat, ketebalan, kadar air, dan penetrasi.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openAddPlateModal}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary hover:bg-accent transition-colors duration-100 font-label text-[13px] font-medium"
-        >
-          <span className="material-symbols-outlined text-[18px]">add</span>
-          Tambah Plate {pastaFilter}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <input
+            ref={plateFileInputRef}
+            type="file"
+            accept=".xlsx,.xls"
+            onChange={handleImportPlates}
+            className="hidden"
+            aria-label={`Pilih file Excel Master Plate ${pastaFilter}`}
+          />
+          <button
+            type="button"
+            onClick={handleExportPlates}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-border bg-surface text-text-primary hover:bg-surface-subtle transition-colors duration-100 font-label text-[13px] font-medium whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]">download</span>
+            Export Excel
+          </button>
+          <button
+            type="button"
+            onClick={() => plateFileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-border bg-surface text-text-primary hover:bg-surface-subtle transition-colors duration-100 font-label text-[13px] font-medium whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]">upload_file</span>
+            Import Excel
+          </button>
+          <button
+            type="button"
+            onClick={openAddPlateModal}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary hover:bg-accent transition-colors duration-100 font-label text-[13px] font-medium whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]">add</span>
+            Tambah Plate {pastaFilter}
+          </button>
+        </div>
       </section>
+
+      {importError && (
+        <div
+          role="alert"
+          className="bg-danger-bg border border-danger rounded px-4 py-2.5 flex items-center justify-between gap-3 text-danger font-body text-[13px]"
+        >
+          <span>{importError}</span>
+          <button
+            type="button"
+            onClick={() => setImportError(null)}
+            className="font-label text-[12px] underline shrink-0"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
 
       <section className="bg-surface border border-border rounded overflow-hidden">
         <div className="overflow-x-auto">
@@ -417,22 +600,22 @@ export const MasterDataView: React.FC<MasterDataViewProps> = ({
                 <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right">
                   Berat Target (g)
                 </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right">
+                <th className="px-3 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right whitespace-nowrap">
                   LSL – USL Berat
                 </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right">
+                <th className="px-3 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right whitespace-nowrap">
                   Tebal (mm)
                 </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right">
+                <th className="px-3 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right whitespace-nowrap">
                   Moisture Loss
                 </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right">
+                <th className="px-3 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right whitespace-nowrap">
                   Moisture Pasta
                 </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right">
+                <th className="px-3 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right whitespace-nowrap">
                   Penetrasi
                 </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right">
+                <th className="px-3 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right whitespace-nowrap">
                   Aksi
                 </th>
               </tr>
@@ -440,33 +623,33 @@ export const MasterDataView: React.FC<MasterDataViewProps> = ({
             <tbody className="divide-y divide-border">
               {filteredPlates.map((s) => (
                 <tr key={s.id} className="hover:bg-surface-subtle transition-colors duration-100">
-                  <td className="px-4 py-2.5 font-mono text-[13px] font-semibold text-text-primary">
+                  <td className="px-3 py-2.5 font-mono text-[13px] font-semibold text-text-primary whitespace-nowrap">
                     {s.plateType}
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-[13px] text-right tabular-nums text-success font-medium">
+                  <td className="px-3 py-2.5 font-mono text-[13px] text-right tabular-nums text-success font-medium whitespace-nowrap">
                     {s.weightTarget} g
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-primary">
+                  <td className="px-3 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-primary whitespace-nowrap">
                     {s.weightLsl} – {s.weightUsl} g
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-primary">
+                  <td className="px-3 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-primary whitespace-nowrap">
                     {s.thicknessLsl} – {s.thicknessUsl} mm
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-secondary">
+                  <td className="px-3 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-secondary whitespace-nowrap">
                     {formatMoistureLossSpec(s)}
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-secondary">
+                  <td className="px-3 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-secondary whitespace-nowrap">
                     {formatMoisturePastaSpec(s)}
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-secondary">
+                  <td className="px-3 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-secondary whitespace-nowrap">
                     {formatPenetrasiSpec(s)}
                   </td>
-                  <td className="px-4 py-2.5 text-right">
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => openEditPlateModal(s)}
                       aria-label={`Ubah Spec ${s.plateType}`}
-                      className="px-3 py-1 rounded border border-border bg-surface text-text-primary hover:bg-primary hover:text-on-primary transition-colors duration-100 font-label text-[12px] font-medium"
+                      className="px-3 py-1 rounded border border-border bg-surface text-text-primary hover:bg-primary hover:text-on-primary transition-colors duration-100 font-label text-[12px] font-medium whitespace-nowrap"
                     >
                       Ubah Spec
                     </button>

@@ -3,6 +3,7 @@ import { SpcChart } from '../components/SpcChart';
 import { QC_MODULES } from '../data/initialData';
 import {
   DashboardFilter,
+  FdoSpec,
   InspectionRecord,
   LineType,
   PastaType,
@@ -17,6 +18,8 @@ import {
   filterRecordsBySelectedModules,
 } from '../utils/excelExport';
 import {
+  SECONDARY_REPORT_MODULE_IDS,
+  buildModuleReportChartSeries,
   buildReportChartSeries,
   formatIndonesianDate,
   formatThousandsComma,
@@ -25,6 +28,7 @@ import {
 interface LaporanViewProps {
   filter: DashboardFilter;
   plateSpecs: PlateSpec[];
+  fdoSpecs: FdoSpec[];
   inspections: InspectionRecord[];
   setup: ProductionSetup;
   onSelectInspection: (record: InspectionRecord) => void;
@@ -43,6 +47,7 @@ interface ReportSearchState {
 export const LaporanView: React.FC<LaporanViewProps> = ({
   filter,
   plateSpecs,
+  fdoSpecs,
   inspections,
   setup,
   onSelectInspection,
@@ -119,6 +124,14 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
     [filteredRecords, plateSpecs, search, filter]
   );
 
+  const secondaryCharts = useMemo(
+    () =>
+      SECONDARY_REPORT_MODULE_IDS.map((modId) =>
+        buildModuleReportChartSeries(filteredRecords, modId, plateSpecs, fdoSpecs, search, filter)
+      ),
+    [filteredRecords, plateSpecs, fdoSpecs, search, filter]
+  );
+
   const allModulesSelected = selectedModuleIds.length === QC_MODULES.length;
   const partiallySelected =
     selectedModuleIds.length > 0 && selectedModuleIds.length < QC_MODULES.length;
@@ -172,7 +185,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
     URL.revokeObjectURL(url);
 
     onExportToast(
-      `File Excel (${selectedModuleIds.length} parameter QC, ${selectedRecordsForExport.length} data) berhasil diunduh.`
+      `File Excel (${selectedModuleIds.length} Monitoring Produk, ${selectedRecordsForExport.length} data) berhasil diunduh.`
     );
   };
 
@@ -185,7 +198,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
     <div className="flex flex-col gap-6">
       {/* Header */}
       <section className="bg-surface border border-border rounded p-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="flex flex-col gap-0.5">
           <h1 className="font-display text-[20px] leading-[28px] font-semibold text-text-primary">
             Laporan Kualitas Pasting
           </h1>
@@ -195,7 +208,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
         </div>
         <div className="flex items-center gap-3">
           <span className="font-mono text-[12px] text-text-secondary tabular-nums whitespace-nowrap">
-            {selectedModuleIds.length}/{QC_MODULES.length} Parameter • {selectedRecordsForExport.length} Data
+            {selectedModuleIds.length}/{QC_MODULES.length} Monitoring Produk • {selectedRecordsForExport.length} Data
           </span>
           <button
             type="button"
@@ -398,115 +411,118 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
         </div>
       </section>
 
-      {/* Per-Parameter Breakdown with Export Checklist */}
-      <section className="bg-surface border border-border rounded overflow-hidden">
-        <header className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
+      {/* Grafik Monitoring Produk 3 sampai 8 (lebih kecil & proporsional) */}
+      <section aria-label="Grafik Monitoring Produk 3 sampai 8" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-headline text-[16px] font-semibold text-text-primary">
-              Rekapitulasi Per Parameter QC
+            <h2 className="font-headline text-[15px] font-semibold text-text-primary">
+              Grafik Monitoring Produk (No. 3 – 8)
             </h2>
             <p className="font-body text-[12px] text-text-secondary">
-              Centang parameter QC untuk memfilter Detail Data Hasil Pencarian dan unduh data Excel.
+              Tren Kerataan Tumpukan, Selisih Berat, Moisture Loss, Moisture Pasta, Parameter FDO, dan Penetrasi berdasarkan pencarian laporan.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {secondaryCharts.map((chart) =>
+            chart.points.length > 0 ? (
+              <SpcChart
+                key={chart.moduleId}
+                title={chart.title}
+                unit={chart.unit}
+                decimals={chart.decimals}
+                subtitle={chart.subtitle}
+                target={chart.target}
+                lsl={chart.lsl}
+                usl={chart.usl}
+                points={chart.points}
+                variant="compact"
+                onSelectPoint={(pt) => pt.record && onSelectInspection(pt.record)}
+              />
+            ) : (
+              <section
+                key={chart.moduleId}
+                className="bg-surface border border-border rounded p-3 flex flex-col justify-between gap-2 min-h-[186px]"
+              >
+                <header className="border-b border-border pb-1.5">
+                  <h3 className="font-headline text-[13px] leading-[18px] font-semibold text-text-primary">
+                    {chart.title}
+                  </h3>
+                  <p className="font-body text-[11px] leading-[15px] text-text-secondary tabular-nums">
+                    {chart.subtitle}
+                  </p>
+                </header>
+                <div className="flex-1 flex flex-col items-center justify-center text-center gap-1 py-4">
+                  <span className="material-symbols-outlined text-[22px] text-text-secondary">
+                    show_chart
+                  </span>
+                  <p className="font-body text-[12px] text-text-secondary">
+                    Belum ada data yang cocok dengan filter laporan.
+                  </p>
+                </div>
+              </section>
+            )
+          )}
+        </div>
+      </section>
+
+      {/* Per-Parameter Breakdown with Export Checklist */}
+      <section className="bg-surface border border-border rounded overflow-hidden">
+        <header className="px-4 py-2.5 border-b border-border flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-headline text-[15px] font-semibold text-text-primary">
+              Rekapitulasi Per Monitoring Produk
+            </h2>
+            <p className="font-body text-[12px] text-text-secondary">
+              Centang Monitoring Produk untuk filter Detail Data dan unduh Excel.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-mono text-[12px] text-text-secondary">
-              Inspector: {setup.inspector} • GL: {setup.groupLeader} • Umur Belt: {formatThousandsComma(setup.beltAgeDays)} Pcs
+              Operator: {setup.operator} • Inspector: {setup.inspector} • GL: {setup.groupLeader} • Umur Belt: {formatThousandsComma(setup.beltAgeDays)} Pcs
             </span>
-            <button
-              type="button"
-              onClick={handleToggleAllModules}
-              className="font-label text-[12px] font-medium text-accent hover:underline whitespace-nowrap shrink-0"
-            >
-              {allModulesSelected ? 'Hapus Semua Pilihan' : 'Pilih Semua Parameter'}
-            </button>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none font-label text-[12px] font-medium text-accent hover:underline whitespace-nowrap shrink-0">
+              <input
+                ref={selectAllRef}
+                type="checkbox"
+                checked={allModulesSelected}
+                onChange={handleToggleAllModules}
+                aria-label="Pilih semua Monitoring Produk"
+                className="h-3.5 w-3.5 rounded border-border text-primary accent-primary cursor-pointer"
+              />
+              <span>{allModulesSelected ? 'Hapus Semua Pilihan' : 'Pilih Semua'}</span>
+            </label>
           </div>
         </header>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-surface-subtle border-b border-border">
-                <th className="w-12 px-4 py-2.5 text-center">
-                  <input
-                    ref={selectAllRef}
-                    type="checkbox"
-                    checked={allModulesSelected}
-                    onChange={handleToggleAllModules}
-                    aria-label="Pilih semua parameter QC"
-                    className="h-4 w-4 rounded border-border text-primary accent-primary cursor-pointer"
-                  />
-                </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase">
-                  Parameter
-                </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase">
-                  Frekuensi
-                </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right">
-                  Realisasi
-                </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right">
-                  OK
-                </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right">
-                  NG
-                </th>
-                <th className="px-4 py-2.5 font-label text-[12px] font-medium text-text-primary uppercase text-right">
-                  Kepatuhan
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {QC_MODULES.map((mod) => {
-                const isSelected = selectedModuleIds.includes(mod.id);
-                const modRecs = filteredRecords.filter((r) => r.moduleId === mod.id);
-                const modOk = modRecs.filter((r) => r.result === 'OK').length;
-                const modNg = modRecs.filter((r) => r.result === 'NG').length;
-                const modRate =
-                  modRecs.length > 0 ? ((modOk / modRecs.length) * 100).toFixed(1) + '%' : '—';
-                const checkboxId = `export-param-${mod.id}`;
-                return (
-                  <tr
-                    key={mod.id}
-                    className={`transition-colors duration-100 ${
-                      isSelected ? 'bg-surface hover:bg-surface-subtle' : 'bg-surface-subtle/40 opacity-75 hover:opacity-100'
-                    }`}
-                  >
-                    <td className="px-4 py-2.5 text-center">
-                      <input
-                        id={checkboxId}
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => handleToggleModule(mod.id)}
-                        aria-label={`Pilih ${mod.name}`}
-                        className="h-4 w-4 rounded border-border text-primary accent-primary cursor-pointer"
-                      />
-                    </td>
-                    <td className="px-4 py-2.5 font-body text-[13px] text-text-primary">
-                      <label htmlFor={checkboxId} className="cursor-pointer select-none block">
-                        {mod.order}. {mod.name}
-                      </label>
-                    </td>
-                    <td className="px-4 py-2.5 font-body text-[12px] text-text-secondary">
-                      {mod.cadenceLabel}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-primary">
-                      {modRecs.length}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-[13px] text-right tabular-nums text-success">
-                      {modOk}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-[13px] text-right tabular-nums text-on-danger-tint">
-                      {modNg}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-[13px] text-right tabular-nums text-text-primary">
-                      {modRate}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-border">
+          {QC_MODULES.map((mod) => {
+            const isSelected = selectedModuleIds.includes(mod.id);
+            const checkboxId = `export-param-${mod.id}`;
+            return (
+              <label
+                key={mod.id}
+                htmlFor={checkboxId}
+                className={`flex items-center gap-2.5 px-3.5 py-2.5 cursor-pointer select-none transition-colors duration-100 ${
+                  isSelected
+                    ? 'bg-surface hover:bg-surface-subtle text-text-primary'
+                    : 'bg-surface-subtle/60 hover:bg-surface-subtle text-text-secondary'
+                }`}
+              >
+                <input
+                  id={checkboxId}
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={() => handleToggleModule(mod.id)}
+                  aria-label={`Pilih ${mod.name}`}
+                  className="h-4 w-4 rounded border-border text-primary accent-primary cursor-pointer shrink-0"
+                />
+                <span className="font-body text-[13px] leading-[18px] truncate">
+                  {mod.order}. {mod.name}
+                </span>
+              </label>
+            );
+          })}
         </div>
       </section>
 
@@ -518,7 +534,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               Detail Data Hasil Pencarian
             </h2>
             <p className="font-body text-[12px] text-text-secondary">
-              Menampilkan data sesuai pencarian &amp; parameter QC terpilih (menjadi sumber unduh Excel). Klik baris untuk detail.
+              Menampilkan data sesuai pencarian &amp; Monitoring Produk terpilih (menjadi sumber unduh Excel). Klik baris untuk detail.
             </p>
           </div>
           <span className="font-mono text-[12px] text-text-secondary tabular-nums">
@@ -533,15 +549,15 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
             </span>
             <p className="font-body text-[14px] text-text-primary">
               {selectedModuleIds.length === 0
-                ? 'Belum ada parameter QC yang dicentang pada Rekapitulasi Per Parameter QC.'
-                : 'Tidak ada data inspeksi yang cocok dengan kriteria pencarian dan parameter terpilih.'}
+                ? 'Belum ada Monitoring Produk yang dicentang pada Rekapitulasi Per Monitoring Produk.'
+                : 'Tidak ada data inspeksi yang cocok dengan kriteria pencarian dan Monitoring Produk terpilih.'}
             </p>
             <button
               type="button"
               onClick={selectedModuleIds.length === 0 ? handleToggleAllModules : handleResetSearch}
               className="mt-1 px-3 py-1.5 rounded border border-border bg-surface text-text-primary hover:bg-surface-subtle font-label text-[12px] font-medium"
             >
-              {selectedModuleIds.length === 0 ? 'Pilih Semua Parameter' : 'Reset Filter Pencarian'}
+              {selectedModuleIds.length === 0 ? 'Pilih Semua Monitoring Produk' : 'Reset Filter Pencarian'}
             </button>
           </div>
         ) : (
@@ -559,7 +575,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                     Pasta / Plate
                   </th>
                   <th className="px-4 py-2 font-label text-[12px] font-medium text-text-primary uppercase whitespace-nowrap">
-                    Parameter
+                    Monitoring Produk
                   </th>
                   <th className="px-4 py-2 font-label text-[12px] font-medium text-text-primary uppercase text-right whitespace-nowrap">
                     Aktual

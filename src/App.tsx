@@ -4,8 +4,10 @@ import { QuickInputModal } from './components/QuickInputModal';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import {
+  INITIAL_EMPLOYEES,
   INITIAL_FDO_SPECS,
   INITIAL_INSPECTIONS,
+  INITIAL_INSTRUMENTS,
   INITIAL_NG_TICKETS,
   INITIAL_PLATE_SPECS,
   INITIAL_SETUP,
@@ -13,17 +15,21 @@ import {
 } from './data/initialData';
 import {
   DashboardFilter,
+  EmployeeRecord,
   FdoSpec,
   InspectionRecord,
+  InstrumentDevice,
+  InstrumentId,
   NavRoute,
   NgTicket,
   PlateSpec,
   ProductionSetup,
   QCModuleId,
 } from './types/qc';
-import { getCurrentTimeHHMM } from './utils/qcHelpers';
+import { formatRealtimeTime, getCurrentTimeHHMM } from './utils/qcHelpers';
 import { DashboardView } from './views/DashboardView';
 import { InputQcBaruView } from './views/InputQcBaruView';
+import { KoneksiView } from './views/KoneksiView';
 import { LaporanView } from './views/LaporanView';
 import { MasterDataView } from './views/MasterDataView';
 import { NgTindakanView } from './views/NgTindakanView';
@@ -53,12 +59,30 @@ export default function App() {
   const [fdoSpecs, setFdoSpecs] = useState<FdoSpec[]>(() =>
     loadStored('pqm_fdo_v2', INITIAL_FDO_SPECS)
   );
+  const [employees, setEmployees] = useState<EmployeeRecord[]>(() => {
+    const stored = loadStored<Array<Partial<EmployeeRecord> & { nik?: string }>>(
+      'pqm_employees_v1',
+      INITIAL_EMPLOYEES
+    );
+    return stored.map((emp, idx) => ({
+      id: emp.id || `emp-legacy-${idx}`,
+      npk: String(emp.npk ?? emp.nik ?? ''),
+      name: String(emp.name ?? ''),
+      role: emp.role ?? 'Operator',
+    }));
+  });
   const [inspections, setInspections] = useState<InspectionRecord[]>(() =>
     loadStored('pqm_inspections_v5', INITIAL_INSPECTIONS)
   );
   const [ngTickets, setNgTickets] = useState<NgTicket[]>(() =>
     loadStored('pqm_ng_v1', INITIAL_NG_TICKETS)
   );
+  const [instruments, setInstruments] = useState<InstrumentDevice[]>(() =>
+    loadStored('pqm_instruments_v1', INITIAL_INSTRUMENTS)
+  );
+  const [selectedMonitoringModule, setSelectedMonitoringModule] =
+    useState<QCModuleId>('berat-produk');
+  const [monitoringJumpNonce, setMonitoringJumpNonce] = useState<number>(0);
 
   const [filter, setFilter] = useState<DashboardFilter>({
     date: setup.date,
@@ -77,12 +101,14 @@ export default function App() {
       localStorage.setItem('pqm_setup_v1', JSON.stringify(setup));
       localStorage.setItem('pqm_specs_v2', JSON.stringify(plateSpecs));
       localStorage.setItem('pqm_fdo_v2', JSON.stringify(fdoSpecs));
+      localStorage.setItem('pqm_employees_v1', JSON.stringify(employees));
       localStorage.setItem('pqm_inspections_v5', JSON.stringify(inspections));
       localStorage.setItem('pqm_ng_v1', JSON.stringify(ngTickets));
+      localStorage.setItem('pqm_instruments_v1', JSON.stringify(instruments));
     } catch {
       // ignore storage quota errors
     }
-  }, [setup, plateSpecs, fdoSpecs, inspections, ngTickets]);
+  }, [setup, plateSpecs, fdoSpecs, employees, inspections, ngTickets, instruments]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -189,12 +215,67 @@ export default function App() {
     setActiveRoute('dashboard');
   };
 
+  const handleUpdateInstrument = (updated: InstrumentDevice) => {
+    setInstruments((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+  };
+
+  const handleToggleInstrumentConnection = (instrumentId: InstrumentId) => {
+    const target = instruments.find((d) => d.id === instrumentId);
+    if (!target) return;
+    const nextStatus = target.status === 'connected' ? 'disconnected' : 'connected';
+    setInstruments((prev) =>
+      prev.map((d) =>
+        d.id === instrumentId
+          ? {
+              ...d,
+              status: nextStatus,
+              disconnectNote:
+                nextStatus === 'disconnected'
+                  ? 'Koneksi terputus — gunakan Input Manual pada Input Data Monitoring'
+                  : undefined,
+            }
+          : d
+      )
+    );
+    showToast(
+      nextStatus === 'disconnected'
+        ? `${target.name} terputus — Input Data Monitoring otomatis beralih ke Input Manual.`
+        : `${target.name} terhubung kembali.`
+    );
+  };
+
+  const handlePushInstrumentReading = (
+    instrumentId: InstrumentId,
+    value: number,
+    sourceLabel?: string
+  ) => {
+    const target = instruments.find((d) => d.id === instrumentId);
+    if (!target) return;
+    const nowTime = formatRealtimeTime(new Date());
+    setInstruments((prev) =>
+      prev.map((d) =>
+        d.id === instrumentId
+          ? {
+              ...d,
+              lastReading: value,
+              lastReadingAt: nowTime,
+            }
+          : d
+      )
+    );
+    if (sourceLabel) {
+      showToast(`${sourceLabel}: ${value.toFixed(target.decimals)} ${target.unit} diterima.`);
+    }
+  };
+
   const handleResetDemo = () => {
     setSetup(INITIAL_SETUP);
     setPlateSpecs(INITIAL_PLATE_SPECS);
     setFdoSpecs(INITIAL_FDO_SPECS);
+    setEmployees(INITIAL_EMPLOYEES);
     setInspections(INITIAL_INSPECTIONS);
     setNgTickets(INITIAL_NG_TICKETS);
+    setInstruments(INITIAL_INSTRUMENTS);
     setFilter({
       date: INITIAL_SETUP.date,
       shift: INITIAL_SETUP.shift,
@@ -223,6 +304,10 @@ export default function App() {
         return 'Master Negative';
       case 'master-fdo':
         return 'Master Parameter FDO';
+      case 'master-karyawan':
+        return 'Master Nama Karyawan';
+      case 'koneksi':
+        return 'Koneksi';
       default: {
         const mod = QC_MODULES.find((m) => m.route === activeRoute);
         return mod ? `Input Data — ${mod.name}` : 'Dashboard Monitoring';
@@ -247,13 +332,18 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0">
         <TopBar
           pageTitle={getPageTitle()}
-          activeDate={filter.date}
           inspectorName={setup.inspector}
           onNavigate={setActiveRoute}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
 
-        <main className="p-4 lg:p-6 pb-20 flex-1">
+        <main
+          className={
+            activeRoute === 'dashboard'
+              ? 'p-4 lg:px-6 lg:py-4 flex-1'
+              : 'p-4 lg:p-6 pb-20 flex-1'
+          }
+        >
           {activeRoute === 'dashboard' && (
             <DashboardView
               setup={setup}
@@ -267,6 +357,7 @@ export default function App() {
             <SetupProduksiView
               setup={setup}
               plateSpecs={plateSpecs}
+              employees={employees}
               onSaveSetup={handleSaveSetup}
               onResetDemo={handleResetDemo}
             />
@@ -279,8 +370,14 @@ export default function App() {
               fdoSpec={activeFdoSpec}
               inspections={inspections}
               inspectorName={setup.inspector}
+              instruments={instruments}
+              initialModuleId={selectedMonitoringModule}
+              initialModuleNonce={monitoringJumpNonce}
               onSaveInspection={handleSaveInspection}
               onSelectInspection={setSelectedInspection}
+              onToggleInstrumentConnection={handleToggleInstrumentConnection}
+              onPushInstrumentReading={handlePushInstrumentReading}
+              onOpenKoneksi={() => setActiveRoute('koneksi')}
             />
           )}
 
@@ -308,6 +405,7 @@ export default function App() {
             <LaporanView
               filter={filter}
               plateSpecs={plateSpecs}
+              fdoSpecs={fdoSpecs}
               inspections={inspections}
               setup={setup}
               onSelectInspection={setSelectedInspection}
@@ -315,19 +413,39 @@ export default function App() {
             />
           )}
 
+          {activeRoute === 'koneksi' && (
+            <KoneksiView
+              instruments={instruments}
+              activePlateSpec={activePlateSpec}
+              onUpdateInstrument={handleUpdateInstrument}
+              onToggleConnection={handleToggleInstrumentConnection}
+              onPushReading={handlePushInstrumentReading}
+              onGoToMonitoring={(modId) => {
+                setSelectedMonitoringModule(modId);
+                setMonitoringJumpNonce((n) => n + 1);
+                setActiveRoute('input-qc-baru');
+              }}
+              onToast={showToast}
+            />
+          )}
+
           {(activeRoute === 'master-positive' ||
             activeRoute === 'master-negative' ||
-            activeRoute === 'master-fdo') && (
+            activeRoute === 'master-fdo' ||
+            activeRoute === 'master-karyawan') && (
             <MasterDataView
               mode={
                 activeRoute === 'master-positive'
                   ? 'positive'
                   : activeRoute === 'master-negative'
                   ? 'negative'
-                  : 'fdo'
+                  : activeRoute === 'master-fdo'
+                  ? 'fdo'
+                  : 'karyawan'
               }
               plateSpecs={plateSpecs}
               fdoSpecs={fdoSpecs}
+              employees={employees}
               onUpdatePlateSpec={(updated) => {
                 setPlateSpecs((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
                 showToast(`Spesifikasi ${updated.pastaType} ${updated.plateType} diperbarui.`);
@@ -336,10 +454,38 @@ export default function App() {
                 setPlateSpecs((prev) => [...prev, added]);
                 showToast(`Plate baru ${added.plateType} ditambahkan ke Master ${added.pastaType}.`);
               }}
+              onImportPlateSpecs={(nextAllSpecs, message) => {
+                setPlateSpecs(nextAllSpecs);
+                showToast(message);
+              }}
               onUpdateFdoSpec={(updated) => {
                 setFdoSpecs((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
                 showToast(`Standar FDO ${updated.line} diperbarui.`);
               }}
+              onImportFdoSpecs={(nextFdoSpecs, message) => {
+                setFdoSpecs(nextFdoSpecs);
+                showToast(message);
+              }}
+              onAddEmployee={(added) => {
+                setEmployees((prev) => [...prev, added]);
+                showToast(`Karyawan ${added.name} (${added.role}) ditambahkan.`);
+              }}
+              onUpdateEmployee={(updated) => {
+                setEmployees((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+                showToast(`Data karyawan ${updated.name} diperbarui.`);
+              }}
+              onDeleteEmployee={(empId) => {
+                const target = employees.find((e) => e.id === empId);
+                setEmployees((prev) => prev.filter((e) => e.id !== empId));
+                if (target) {
+                  showToast(`Karyawan ${target.name} dihapus dari Master Nama Karyawan.`);
+                }
+              }}
+              onImportEmployees={(nextEmployees, message) => {
+                setEmployees(nextEmployees);
+                showToast(message);
+              }}
+              onMasterToast={showToast}
             />
           )}
         </main>

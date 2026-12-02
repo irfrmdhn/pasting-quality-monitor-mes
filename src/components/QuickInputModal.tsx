@@ -179,14 +179,14 @@ export const QuickInputModal: React.FC<QuickInputModalProps> = ({
         </header>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {/* Parameter QC Bar */}
+          {/* Monitoring Produk Bar */}
           <div className="flex flex-col gap-1.5">
             <span className="font-label text-[12px] font-medium text-text-secondary">
-              Parameter QC
+              Monitoring Produk
             </span>
             <div
               role="radiogroup"
-              aria-label="Pilih Parameter QC"
+              aria-label="Pilih Monitoring Produk"
               className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-surface-subtle p-1.5 rounded border border-border"
             >
               {QC_MODULES.map((m) => {
