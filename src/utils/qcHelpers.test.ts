@@ -1,21 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { INITIAL_FDO_SPECS, INITIAL_INSPECTIONS, INITIAL_PLATE_SPECS } from '../data/initialData';
 import {
+  INITIAL_EMPLOYEES,
+  INITIAL_FDO_SPECS,
+  INITIAL_INSPECTIONS,
+  INITIAL_PLATE_SPECS,
+} from '../data/initialData';
+import {
+  SECONDARY_REPORT_MODULE_IDS,
+  buildModuleReportChartSeries,
   buildReportChartSeries,
   calculateBeratPastaFromGrid,
   calculateKerataanHasil,
   calculateMoistureLoss,
   calculateSelisihBerat,
   calculateSelisihBeratSidePasta,
+  calculateTebalRataRataPerPlate,
   computeSpcStats,
   evaluateModuleMeasurement,
+  formatRealtimeDate,
+  formatRealtimeTime,
   formatThousandsComma,
   generateThicknessSeriesForFilter,
   generateWeightSeriesForFilter,
   getDefaultStatusForModule,
+  getEmployeeNamesByRole,
   getStatusOptionsForModule,
   parseThousandsInput,
+  suggestNextEmployeeNpk,
+  validateEmployeeDraft,
 } from './qcHelpers';
 
 const posF14Spec = INITIAL_PLATE_SPECS[0];
@@ -125,6 +138,19 @@ test('evaluateModuleMeasurement evaluates tebal-produk against LSL/USL bounds', 
 
   const ngEval = evaluateModuleMeasurement('tebal-produk', 1.68, posF14Spec);
   assert.equal(ngEval.result, 'NG');
+});
+
+test('calculateTebalRataRataPerPlate computes ((A+B+C+D)/4)/10 and evaluates against LSL/USL', () => {
+  const avg = calculateTebalRataRataPerPlate([15.3, 15.2, 15.6, 15.7]);
+  assert.equal(avg, 1.55);
+  const evalOk = evaluateModuleMeasurement('tebal-produk', avg, posF14Spec);
+  assert.equal(evalOk.result, 'OK');
+  assert.equal(evalOk.actualDisplay, '1.55 mm');
+
+  const highAvg = calculateTebalRataRataPerPlate([17.0, 17.0, 17.0, 17.0]);
+  assert.equal(highAvg, 1.7);
+  assert.equal(evaluateModuleMeasurement('tebal-produk', highAvg as number, posF14Spec).result, 'NG');
+  assert.equal(calculateTebalRataRataPerPlate([]), null);
 });
 
 test('calculateKerataanHasil computes (kerataan - 10) and evaluates against Maksimal 10 mm spec', () => {
@@ -349,6 +375,114 @@ test('buildReportChartSeries extracts chronological Berat and Tebal data strictl
   assert.equal(emptySeries.plateType, 'LMX1.2');
 });
 
+test('formatRealtimeDate and formatRealtimeTime format Indonesian real-time day, date, and HH:MM:SS clock', () => {
+  const sample = new Date(2026, 10, 28, 15, 5, 9);
+  assert.equal(formatRealtimeDate(sample), 'Sabtu, 28 Nov 2026');
+  assert.equal(formatRealtimeTime(sample), '15:05:09');
 
+  const monday = new Date(2026, 10, 30, 12, 33, 31);
+  assert.equal(formatRealtimeDate(monday), 'Senin, 30 Nov 2026');
+  assert.equal(formatRealtimeTime(monday), '12:33:31');
 
+  const early = new Date(2026, 4, 5, 7, 30, 0);
+  assert.equal(formatRealtimeDate(early), 'Selasa, 5 Mei 2026');
+  assert.equal(formatRealtimeTime(early), '07:30:00');
+});
+
+test('Master Nama Karyawan helpers filter by role, suggest next NPK, and validate duplicates', () => {
+  const operators = getEmployeeNamesByRole(INITIAL_EMPLOYEES, 'Operator');
+  assert.ok(operators.includes('Si A'));
+  assert.ok(!operators.includes('Budi Santoso'));
+
+  const withFallback = getEmployeeNamesByRole(INITIAL_EMPLOYEES, 'Operator', 'Custom Legacy');
+  assert.equal(withFallback[0], 'Custom Legacy');
+
+  assert.equal(suggestNextEmployeeNpk(INITIAL_EMPLOYEES), 'EMP-016');
+
+  const dupNpk = validateEmployeeDraft(
+    { npk: 'emp-001', name: 'Baru', role: 'Operator' },
+    INITIAL_EMPLOYEES
+  );
+  assert.ok(dupNpk.error?.includes('NPK EMP-001'));
+
+  const dupNameRole = validateEmployeeDraft(
+    { npk: 'EMP-099', name: 'si a', role: 'Operator' },
+    INITIAL_EMPLOYEES
+  );
+  assert.ok(dupNameRole.error?.includes('sudah ada'));
+
+  const valid = validateEmployeeDraft(
+    { npk: ' emp-016 ', name: ' Bambang Wijaya ', role: 'Operator' },
+    INITIAL_EMPLOYEES
+  );
+  assert.deepEqual(valid.cleaned, {
+    npk: 'EMP-016',
+    name: 'Bambang Wijaya',
+    role: 'Operator',
+  });
+});
+
+test('buildModuleReportChartSeries generates spec bounds and points for Monitoring Produk #3 to #8', () => {
+  const results = SECONDARY_REPORT_MODULE_IDS.map((modId) =>
+    buildModuleReportChartSeries(
+      INITIAL_INSPECTIONS,
+      modId,
+      INITIAL_PLATE_SPECS,
+      INITIAL_FDO_SPECS,
+      {
+        startDate: '2026-11-28',
+        endDate: '2026-11-28',
+        pastaType: 'Positive',
+        plateType: 'F1.4',
+        line: 'Line 1',
+      },
+      { pastaType: 'Positive', plateType: 'F1.4', line: 'Line 1' }
+    )
+  );
+
+  assert.equal(results.length, 6);
+  const byId = Object.fromEntries(results.map((r) => [r.moduleId, r]));
+
+  assert.equal(byId['kerataan-tumpukan'].usl, 10);
+  assert.equal(byId['kerataan-tumpukan'].lsl, null);
+  assert.equal(byId['kerataan-tumpukan'].points[0].value, 4.0);
+
+  assert.equal(byId['selisih-berat'].usl, 3);
+  assert.equal(byId['selisih-berat'].lsl, null);
+  assert.equal(byId['selisih-berat'].points[0].value, 2.0);
+
+  assert.equal(byId['moisture-loss'].lsl, 1.0);
+  assert.equal(byId['moisture-loss'].usl, 2.5);
+  assert.equal(byId['moisture-loss'].points[0].value, 1.85);
+
+  assert.equal(byId['moisture-pasta'].lsl, 10);
+  assert.equal(byId['moisture-pasta'].usl, null);
+  assert.equal(byId['moisture-pasta'].points[0].value, 11.3);
+
+  assert.equal(byId['parameter-fdo'].lsl, 190);
+  assert.equal(byId['parameter-fdo'].usl, 300);
+  assert.equal(byId['parameter-fdo'].points[0].value, 220);
+
+  assert.equal(byId['penetrasi'].lsl, 80);
+  assert.equal(byId['penetrasi'].usl, null);
+  assert.equal(byId['penetrasi'].points[0].value, 85);
+
+  const line2Fdo = buildModuleReportChartSeries(
+    [],
+    'parameter-fdo',
+    INITIAL_PLATE_SPECS,
+    INITIAL_FDO_SPECS,
+    {
+      startDate: '2026-11-28',
+      endDate: '2026-11-28',
+      pastaType: 'Negative',
+      plateType: 'All',
+      line: 'Line 2',
+    },
+    { pastaType: 'Positive', plateType: 'F1.4', line: 'Line 1' }
+  );
+  assert.equal(line2Fdo.lsl, 175);
+  assert.equal(line2Fdo.usl, 200);
+  assert.equal(line2Fdo.points.length, 0);
+});
 

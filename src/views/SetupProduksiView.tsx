@@ -1,40 +1,27 @@
 import React, { useEffect, useState } from 'react';
-import { LineType, PastaType, PlateSpec, ProductionSetup, ShiftType } from '../types/qc';
 import {
+  EmployeeRecord,
+  LineType,
+  PastaType,
+  PlateSpec,
+  ProductionSetup,
+  ShiftType,
+} from '../types/qc';
+import {
+  formatMoistureLossSpec,
+  formatMoisturePastaSpec,
   formatThousandsComma,
+  getEmployeeNamesByRole,
   getIndonesianDayName,
   getShiftDayLabel,
   getShiftHours,
   parseThousandsInput,
 } from '../utils/qcHelpers';
 
-const OPERATOR_OPTIONS = [
-  'Si A',
-  'Andi Pratama',
-  'Dedi Kurniawan',
-  'Rizky Ramadhan',
-  'Wahyu Hidayat',
-];
-
-const INSPECTOR_OPTIONS = [
-  'Budi Santoso',
-  'Siti Rahma',
-  'Dewi Lestari',
-  'Hendro Wijaya',
-  'Rina Kartika',
-];
-
-const GROUP_LEADER_OPTIONS = [
-  'Si C',
-  'Agus Salim',
-  'Bambang Hermawan',
-  'Taufik Hidayat',
-  'Yudi Prasetyo',
-];
-
 interface SetupProduksiViewProps {
   setup: ProductionSetup;
   plateSpecs: PlateSpec[];
+  employees: EmployeeRecord[];
   onSaveSetup: (nextSetup: ProductionSetup) => void;
   onResetDemo: () => void;
 }
@@ -42,6 +29,7 @@ interface SetupProduksiViewProps {
 export const SetupProduksiView: React.FC<SetupProduksiViewProps> = ({
   setup,
   plateSpecs,
+  employees,
   onSaveSetup,
   onResetDemo,
 }) => {
@@ -55,15 +43,9 @@ export const SetupProduksiView: React.FC<SetupProduksiViewProps> = ({
     setBeltAgeText(formatThousandsComma(setup.beltAgeDays));
   }, [setup]);
 
-  const operatorChoices = OPERATOR_OPTIONS.includes(form.operator)
-    ? OPERATOR_OPTIONS
-    : [form.operator, ...OPERATOR_OPTIONS];
-  const inspectorChoices = INSPECTOR_OPTIONS.includes(form.inspector)
-    ? INSPECTOR_OPTIONS
-    : [form.inspector, ...INSPECTOR_OPTIONS];
-  const groupLeaderChoices = GROUP_LEADER_OPTIONS.includes(form.groupLeader)
-    ? GROUP_LEADER_OPTIONS
-    : [form.groupLeader, ...GROUP_LEADER_OPTIONS];
+  const operatorChoices = getEmployeeNamesByRole(employees, 'Operator', form.operator);
+  const inspectorChoices = getEmployeeNamesByRole(employees, 'QC Inspector', form.inspector);
+  const groupLeaderChoices = getEmployeeNamesByRole(employees, 'Group Leader', form.groupLeader);
 
   const availablePlates = plateSpecs
     .filter((s) => s.pastaType === form.pastaType)
@@ -313,7 +295,7 @@ export const SetupProduksiView: React.FC<SetupProduksiViewProps> = ({
                   Moisture Loss
                 </div>
                 <div className="font-mono text-[14px] font-medium text-text-primary tabular-nums">
-                  {selectedSpec.moistureLossMin}–{selectedSpec.moistureLossMax} %
+                  {formatMoistureLossSpec(selectedSpec)}
                 </div>
               </div>
               <div>
@@ -321,7 +303,7 @@ export const SetupProduksiView: React.FC<SetupProduksiViewProps> = ({
                   Moisture Pasta
                 </div>
                 <div className="font-mono text-[14px] font-medium text-text-primary tabular-nums">
-                  {selectedSpec.moisturePastaMin}–{selectedSpec.moisturePastaMax} %
+                  {formatMoisturePastaSpec(selectedSpec)}
                 </div>
               </div>
             </div>

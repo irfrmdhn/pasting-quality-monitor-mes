@@ -1,4 +1,6 @@
 import {
+  EmployeeRecord,
+  EmployeeRole,
   FdoSpec,
   InspectionRecord,
   InspectionResult,
@@ -20,6 +22,48 @@ export function formatIndonesianDate(isoDate: string): string {
   const day = parseInt(parts[2], 10);
   const monthLabel = months[monthIdx] || parts[1];
   return `${day} ${monthLabel} ${year}`;
+}
+
+export const DOCUMENT_NUMBER = 'DOC. NO : SD/FM/QAS/034B';
+
+const INDONESIAN_DAYS = [
+  'Minggu',
+  'Senin',
+  'Selasa',
+  'Rabu',
+  'Kamis',
+  'Jumat',
+  'Sabtu',
+];
+
+const INDONESIAN_SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+export function formatRealtimeDate(date: Date): string {
+  const dayName = INDONESIAN_DAYS[date.getDay()] || '';
+  const day = date.getDate();
+  const month = INDONESIAN_SHORT_MONTHS[date.getMonth()] || '';
+  const year = date.getFullYear();
+  return `${dayName}, ${day} ${month} ${year}`;
+}
+
+export function formatRealtimeTime(date: Date): string {
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  const ss = String(date.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
 }
 
 export function getInitials(name: string): string {
@@ -421,6 +465,194 @@ export function buildReportChartSeries(
   };
 }
 
+export type SecondaryReportModuleId =
+  | 'kerataan-tumpukan'
+  | 'selisih-berat'
+  | 'moisture-loss'
+  | 'moisture-pasta'
+  | 'parameter-fdo'
+  | 'penetrasi';
+
+export const SECONDARY_REPORT_MODULE_IDS: readonly SecondaryReportModuleId[] = [
+  'kerataan-tumpukan',
+  'selisih-berat',
+  'moisture-loss',
+  'moisture-pasta',
+  'parameter-fdo',
+  'penetrasi',
+];
+
+export interface ModuleReportChartSeriesResult {
+  moduleId: SecondaryReportModuleId;
+  title: string;
+  unit: string;
+  decimals: number;
+  subtitle: string;
+  points: Array<{
+    id: string;
+    time: string;
+    value: number;
+    result: InspectionResult;
+    record: InspectionRecord;
+  }>;
+  target: number | null;
+  lsl: number | null;
+  usl: number | null;
+  hasMultiplePlateTypes: boolean;
+}
+
+export function buildModuleReportChartSeries(
+  filteredRecords: InspectionRecord[],
+  moduleId: SecondaryReportModuleId,
+  plateSpecs: PlateSpec[],
+  fdoSpecs: FdoSpec[],
+  search: {
+    startDate: string;
+    endDate: string;
+    pastaType: 'All' | PastaType;
+    plateType: 'All' | string;
+    line: 'All' | LineType;
+  },
+  fallbackFilter: {
+    pastaType: PastaType;
+    plateType: string;
+    line: LineType;
+  }
+): ModuleReportChartSeriesResult {
+  const matched = filteredRecords
+    .filter((r) => r.moduleId === moduleId && r.actualValue !== null)
+    .sort((a, b) => {
+      const dateCmp = a.date.localeCompare(b.date);
+      if (dateCmp !== 0) return dateCmp;
+      return a.time.localeCompare(b.time);
+    });
+
+  const uniquePlateKeys = new Set(matched.map((r) => `${r.pastaType}|${r.plateType}`));
+  const uniqueDates = new Set(matched.map((r) => r.date));
+  const includeDateInLabel = search.startDate !== search.endDate || uniqueDates.size > 1;
+
+  const firstRec = matched[0];
+  const resolvedSpec =
+    (search.pastaType !== 'All' && search.plateType !== 'All'
+      ? plateSpecs.find(
+          (s) => s.pastaType === search.pastaType && s.plateType === search.plateType
+        )
+      : undefined) ||
+    (search.plateType !== 'All'
+      ? plateSpecs.find((s) => s.plateType === search.plateType)
+      : undefined) ||
+    (firstRec
+      ? plateSpecs.find(
+          (s) => s.pastaType === firstRec.pastaType && s.plateType === firstRec.plateType
+        )
+      : undefined) ||
+    plateSpecs.find(
+      (s) =>
+        s.pastaType === (search.pastaType !== 'All' ? search.pastaType : fallbackFilter.pastaType) &&
+        s.plateType === fallbackFilter.plateType
+    ) ||
+    plateSpecs.find(
+      (s) =>
+        s.pastaType === (search.pastaType !== 'All' ? search.pastaType : fallbackFilter.pastaType)
+    ) ||
+    plateSpecs[0];
+
+  const resolvedFdoSpec =
+    (search.line !== 'All' ? fdoSpecs.find((f) => f.line === search.line) : undefined) ||
+    (firstRec ? fdoSpecs.find((f) => f.line === firstRec.line) : undefined) ||
+    fdoSpecs.find((f) => f.line === fallbackFilter.line) ||
+    fdoSpecs[0];
+
+  const points = matched.map((r) => ({
+    id: r.id,
+    time: includeDateInLabel ? `${r.date.slice(5)} ${r.time}` : r.time,
+    value: r.actualValue as number,
+    result: r.result,
+    record: r,
+  }));
+
+  switch (moduleId) {
+    case 'kerataan-tumpukan':
+      return {
+        moduleId,
+        title: '3. Kerataan Tumpukan Plate',
+        unit: 'mm',
+        decimals: 1,
+        subtitle: `Spec: Maksimal ${KERATAAN_MAX_SPEC_MM} mm`,
+        points,
+        target: null,
+        lsl: null,
+        usl: KERATAAN_MAX_SPEC_MM,
+        hasMultiplePlateTypes: uniquePlateKeys.size > 1,
+      };
+    case 'selisih-berat':
+      return {
+        moduleId,
+        title: '4. Selisih Berat Plate',
+        unit: 'g',
+        decimals: 1,
+        subtitle: `Spec: Maksimal ${SELISIH_BERAT_MAX_G} g`,
+        points,
+        target: null,
+        lsl: null,
+        usl: SELISIH_BERAT_MAX_G,
+        hasMultiplePlateTypes: uniquePlateKeys.size > 1,
+      };
+    case 'moisture-loss':
+      return {
+        moduleId,
+        title: '5. Moisture Loss',
+        unit: '%',
+        decimals: 2,
+        subtitle: `${resolvedSpec.pastaType} / ${resolvedSpec.plateType} • Spec: ${formatMoistureLossSpec(resolvedSpec)}`,
+        points,
+        target: null,
+        lsl: resolvedSpec.moistureLossMin,
+        usl: resolvedSpec.moistureLossMax,
+        hasMultiplePlateTypes: uniquePlateKeys.size > 1,
+      };
+    case 'moisture-pasta':
+      return {
+        moduleId,
+        title: '6. Moisture Pasta',
+        unit: '%',
+        decimals: 1,
+        subtitle: `${resolvedSpec.pastaType} / ${resolvedSpec.plateType} • Spec: ${formatMoisturePastaSpec(resolvedSpec)}`,
+        points,
+        target: null,
+        lsl: resolvedSpec.moisturePastaMin,
+        usl: resolvedSpec.moisturePastaMax ?? null,
+        hasMultiplePlateTypes: uniquePlateKeys.size > 1,
+      };
+    case 'parameter-fdo':
+      return {
+        moduleId,
+        title: '7. Parameter FDO',
+        unit: '°C',
+        decimals: 0,
+        subtitle: `${resolvedFdoSpec.line} • Spec: ${resolvedFdoSpec.tempMin} – ${resolvedFdoSpec.tempMax} °C`,
+        points,
+        target: null,
+        lsl: resolvedFdoSpec.tempMin,
+        usl: resolvedFdoSpec.tempMax,
+        hasMultiplePlateTypes: new Set(matched.map((r) => r.line)).size > 1,
+      };
+    case 'penetrasi':
+      return {
+        moduleId,
+        title: '8. Penetrasi',
+        unit: '%',
+        decimals: 0,
+        subtitle: `${resolvedSpec.pastaType} / ${resolvedSpec.plateType} • Spec: ${formatPenetrasiSpec(resolvedSpec)}`,
+        points,
+        target: null,
+        lsl: resolvedSpec.penetrasiMin,
+        usl: resolvedSpec.penetrasiMax ?? null,
+        hasMultiplePlateTypes: uniquePlateKeys.size > 1,
+      };
+  }
+}
+
 export interface SpcStats {
   min: number;
   max: number;
@@ -492,6 +724,12 @@ export function calculateBeratPastaFromGrid(
   beratPlateAfterFdo: number
 ): number {
   return (beratPlateAfterFdo - beratGrid) / 10;
+}
+
+export function calculateTebalRataRataPerPlate(samples: number[]): number | null {
+  if (samples.length === 0 || samples.some((n) => !Number.isFinite(n))) return null;
+  const avg = samples.reduce((sum, n) => sum + n, 0) / samples.length;
+  return Math.round((avg / 10 + 1e-9) * 100) / 100;
 }
 
 export const KERATAAN_OFFSET_MM = 10;
@@ -579,3 +817,63 @@ export function getDefaultStatusForModule(moduleId: QCModuleId): ProcessStatus {
   return isStartupAfterBreakModule(moduleId) ? 'Start up' : 'Normal';
 }
 
+export function getEmployeeNamesByRole(
+  employees: EmployeeRecord[],
+  role: EmployeeRole,
+  fallbackSelected?: string
+): string[] {
+  const names = employees
+    .filter((emp) => emp.role === role)
+    .map((emp) => emp.name.trim())
+    .filter(Boolean);
+  const unique = Array.from(new Set(names));
+  if (fallbackSelected && !unique.includes(fallbackSelected)) {
+    return [fallbackSelected, ...unique];
+  }
+  return unique;
+}
+
+export function suggestNextEmployeeNpk(employees: EmployeeRecord[]): string {
+  let maxNum = 0;
+  for (const emp of employees) {
+    const match = (emp.npk || '').match(/(\d+)$/);
+    if (match) {
+      const parsed = parseInt(match[1], 10);
+      if (Number.isFinite(parsed) && parsed > maxNum) {
+        maxNum = parsed;
+      }
+    }
+  }
+  return `EMP-${String(maxNum + 1).padStart(3, '0')}`;
+}
+
+export function validateEmployeeDraft(
+  draft: { npk: string; name: string; role: EmployeeRole },
+  existing: EmployeeRecord[],
+  editingId?: string
+): { error?: string; cleaned?: { npk: string; name: string; role: EmployeeRole } } {
+  const npk = draft.npk.trim().toUpperCase();
+  const name = draft.name.trim();
+  if (!npk) {
+    return { error: 'NPK karyawan wajib diisi.' };
+  }
+  if (!name) {
+    return { error: 'Nama karyawan wajib diisi.' };
+  }
+  const duplicateNpk = existing.some(
+    (e) => e.id !== editingId && (e.npk || '').trim().toUpperCase() === npk
+  );
+  if (duplicateNpk) {
+    return { error: `NPK ${npk} sudah terdaftar pada data karyawan.` };
+  }
+  const duplicateRoleName = existing.some(
+    (e) =>
+      e.id !== editingId &&
+      e.role === draft.role &&
+      e.name.trim().toLowerCase() === name.toLowerCase()
+  );
+  if (duplicateRoleName) {
+    return { error: `Nama "${name}" dengan jabatan ${draft.role} sudah ada.` };
+  }
+  return { cleaned: { npk, name, role: draft.role } };
+}

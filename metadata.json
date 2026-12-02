@@ -1,6 +1,6 @@
 {
-  "name": "Remix Untitled",
-  "description": "",
+  "name": "Quality Control Pasting",
+  "description": "Aplikasi Quality Control Pasting PT Trimitra Baterai Prakasa untuk monitoring kualitas line pasting, grafik kontrol SPC, koneksi alat ukur digital, dan pelaporan.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

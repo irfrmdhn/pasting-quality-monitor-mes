@@ -13,6 +13,7 @@ import {
   calculateMoistureLoss,
   calculateSelisihBerat,
   calculateSelisihBeratSidePasta,
+  DOCUMENT_NUMBER,
   formatIndonesianDate,
 } from './qcHelpers';
 
@@ -415,7 +416,7 @@ export function buildQualityReportWorkbook(input: ExcelExportInput): XLSX.WorkBo
   const plateLabel = search.plateType === 'All' ? 'Semua Plate' : search.plateType;
 
   const summaryRows: (string | number)[][] = [
-    ['Laporan Kualitas Pasting - Rekapitulasi Per Parameter QC'],
+    ['Laporan Kualitas Pasting - Rekapitulasi Per Monitoring Produk', '', DOCUMENT_NUMBER],
     [
       'Periode',
       `${formatIndonesianDate(search.startDate)} – ${formatIndonesianDate(search.endDate)}`,
@@ -423,10 +424,17 @@ export function buildQualityReportWorkbook(input: ExcelExportInput): XLSX.WorkBo
       shiftLabel,
     ],
     ['Line', lineLabel, 'Pasta / Plate', `${pastaLabel} / ${plateLabel}`],
-    ['Inspector', setup.inspector, 'Group Leader', setup.groupLeader],
-    ['Umur Belt (Pcs)', setup.beltAgeDays, 'Parameter Dipilih', selectedModules.length],
+    ['Operator', setup.operator, 'Group Leader', setup.groupLeader],
+    [
+      'Inspector',
+      setup.inspector,
+      'Umur Belt (Pcs)',
+      setup.beltAgeDays,
+      'Monitoring Produk Dipilih',
+      selectedModules.length,
+    ],
     [],
-    ['No', 'Parameter QC', 'Frekuensi', 'Realisasi', 'OK', 'NG', 'Kepatuhan (%)'],
+    ['No', 'Monitoring Produk', 'Frekuensi', 'Realisasi', 'OK', 'NG', 'Kepatuhan (%)'],
     ...selectedModules.map((mod) => {
       const modRecs = selectedRecords.filter((r) => r.moduleId === mod.id);
       const modOk = modRecs.filter((r) => r.result === 'OK').length;
@@ -445,16 +453,21 @@ export function buildQualityReportWorkbook(input: ExcelExportInput): XLSX.WorkBo
     'Line',
     'Type Pasta',
     'Type Plate',
-    'Parameter QC',
+    'Monitoring Produk',
     'Check / Menit ke-',
     'Aktual',
     'Spesifikasi',
     'Disposisi',
     'Status',
+    'Operator',
+    'Group Leader',
     'Inspector',
     'Keterangan',
   ];
   const detailRows: (string | number)[][] = [
+    ['Laporan Kualitas Pasting - Detail Data Inspeksi', '', DOCUMENT_NUMBER],
+    ['Operator', setup.operator, 'Group Leader', setup.groupLeader, 'Inspector', setup.inspector],
+    [],
     detailHeader,
     ...selectedRecords.map((r, idx) => [
       idx + 1,
@@ -470,24 +483,28 @@ export function buildQualityReportWorkbook(input: ExcelExportInput): XLSX.WorkBo
       r.specDisplay,
       r.result,
       r.processStatus,
+      setup.operator,
+      setup.groupLeader,
       r.inspector,
       r.notes,
     ]),
   ];
   const detailSheet = XLSX.utils.aoa_to_sheet(detailRows);
   detailSheet['!cols'] = [
-    { wch: 6 },
     { wch: 12 },
-    { wch: 11 },
-    { wch: 10 },
-    { wch: 10 },
+    { wch: 14 },
+    { wch: 26 },
+    { wch: 14 },
     { wch: 12 },
+    { wch: 16 },
     { wch: 12 },
     { wch: 24 },
     { wch: 16 },
     { wch: 14 },
     { wch: 18 },
     { wch: 10 },
+    { wch: 14 },
+    { wch: 14 },
     { wch: 14 },
     { wch: 16 },
     { wch: 36 },
@@ -498,9 +515,9 @@ export function buildQualityReportWorkbook(input: ExcelExportInput): XLSX.WorkBo
   summarySheet['!cols'] = [
     { wch: 16 },
     { wch: 28 },
-    { wch: 24 },
+    { wch: 26 },
     { wch: 16 },
-    { wch: 10 },
+    { wch: 24 },
     { wch: 10 },
     { wch: 16 },
   ];
@@ -509,9 +526,15 @@ export function buildQualityReportWorkbook(input: ExcelExportInput): XLSX.WorkBo
   for (const mod of selectedModules) {
     const modRecs = selectedRecords.filter((r) => r.moduleId === mod.id);
     const modAoA = buildModuleDetailRows(mod, modRecs);
-    const modSheet = XLSX.utils.aoa_to_sheet(modAoA);
-    modSheet['!cols'] = modAoA[0].map((headerCell) => ({
-      wch: Math.max(12, String(headerCell).length + 3),
+    const modWithDocHeader: (string | number)[][] = [
+      [`${mod.order}. ${mod.name} (${mod.cadenceLabel})`, '', DOCUMENT_NUMBER],
+      ['Operator', setup.operator, 'Group Leader', setup.groupLeader, 'Inspector', setup.inspector],
+      [],
+      ...modAoA,
+    ];
+    const modSheet = XLSX.utils.aoa_to_sheet(modWithDocHeader);
+    modSheet['!cols'] = modAoA[0].map((headerCell, colIdx) => ({
+      wch: Math.max(colIdx === 2 ? 26 : 14, String(headerCell).length + 3),
     }));
     XLSX.utils.book_append_sheet(wb, modSheet, getModuleSheetName(mod.id));
   }
